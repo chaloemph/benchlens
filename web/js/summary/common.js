@@ -44,7 +44,11 @@ export function watchWidth(box, draw) {
       const w = box.clientWidth;
       if (w === 0 || Math.abs(w - width) < RESIZE_STEP) return; // hidden, or hardly changed
       width = w;
+      // a redraw replaces the chart: a focused point (tabindex) gets the focus back at the same place
+      const pts = () => [...box.querySelectorAll('[tabindex]')];
+      const at = box.contains(document.activeElement) ? pts().indexOf(document.activeElement) : -1;
       draw();
+      if (at >= 0 && document.activeElement === document.body) pts()[at]?.focus({ preventScroll: true });
     }, RESIZE_DELAY);
   });
   ro.observe(box);

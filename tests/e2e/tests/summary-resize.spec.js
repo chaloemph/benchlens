@@ -48,3 +48,18 @@ test('summary: leaving the view stops the redraws and the charts are back on ret
   await expect(page.locator('#sum-stability svg.sum-stab-chart')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('summary: a focused chart point keeps the focus when its chart redraws for a new width', async ({ page, request }) => {
+  const [cmp] = await pickComparisons(request);
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await page.goto(`?view=summary&${sidesQuery(cmp)}`);
+  const stab = '#sum-stability svg.sum-stab-chart';
+  await expect(page.locator(stab)).toBeVisible();
+  const dots = page.locator(`${stab} [tabindex="0"]`);
+  test.skip(await dots.count() < 2, 'no stability points to focus in these sides');
+  await dots.nth(1).focus();
+  const before = Number(await page.locator(stab).getAttribute('width'));
+  await page.setViewportSize({ width: 600, height: 900 });
+  await expect.poll(async () => Number(await page.locator(stab).getAttribute('width'))).toBeLessThan(before);
+  await expect(dots.nth(1)).toBeFocused();
+});

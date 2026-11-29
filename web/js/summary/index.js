@@ -103,6 +103,7 @@ export function renderSummary(s) {
   clear(status, stateBlock('loading', 'Comparing…'));
   getComparison(s.base, s.other).then(async (comparison) => {
     if (seq !== renderSeq) return;
+    rememberFocus(); // again: the user may have moved within the blocks while the comparison loaded
     clear(status);
     body.hidden = false;
     const notes = clear(document.getElementById('sum-hidden-notes'));
