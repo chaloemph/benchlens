@@ -504,7 +504,7 @@ without a positive value on both sides are left out.
 
 - **Leaderboard.** One bar per side, the baseline at 100, best first, with the counts under each bar. The
   profile says how much each section matters: Balanced (all equal), Web app, Database, Compute, or Custom with
-  six weights (0 to 5). The **overall score** is the weighted geometric mean of the section scores. A section
+  six weights (any number from 0 up, the arrows of a box step by 0.5, a link may carry any such as `0.25` or `7`; only the ratios matter). The **overall score** is the weighted geometric mean of the section scores. A section
   with no results shows "no data" and, if the profile needs it, the side is marked "incomplete: no web
   results". The profile and the weights are in the URL (`profile=db`, or `profile=custom&w=cpu:3,disk:1,mem:0,net:1,pg:2,web:0`),
   so a link shares them; nothing is stored on a server. Changing the profile redraws every block.
@@ -521,7 +521,8 @@ without a positive value on both sides are left out.
   efficiency: score divided by what linear scaling would give. A side whose runs mix vCPU counts or
   architectures is skipped.
 - **Stability.** Median CV (spread between repeated runs, in %) per section and side; lower is steadier. A
-  shaded band is the noise threshold of the section. A side measured only once has no CV and is listed as
+  shaded band is the noise threshold of the section. The sentence above names the least stable side by its
+  overall figure (the median of all its CVs across sections) and that side's noisiest section. A side measured only once has no CV and is listed as
   "measured once: no stability data".
 - **Verdicts by section.** Diverging bars per side and section: better to the right, worse to the left, within
   noise grey in the middle. These counts are the `tallies` of `/api/compare`, the same numbers as
