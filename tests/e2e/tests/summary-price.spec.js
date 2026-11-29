@@ -260,7 +260,7 @@ for (const [width, scheme] of [[1280, 'light'], [400, 'light'], [400, 'dark']]) 
   });
 }
 
-test('price: the chart height is continuous across 480px and a resize across it draws once (example prices)', async ({ page, request }) => {
+test('price: the chart height is continuous across 480px and each resize across it draws once (example prices)', async ({ page, request }) => {
   const { a, b } = await groupsUnderTest(request);
   const cmp = { base: a, others: [b] };
   const prices = priceTags(request);
@@ -270,6 +270,10 @@ test('price: the chart height is continuous across 480px and a resize across it 
     await page.setViewportSize({ width: 560, height: 900 });
     await openSummary(page, url(cmp));
     await expect(page.locator('#sum-price svg')).toBeVisible();
+    // a scrollbar that is always there (or never, with overlay scrollbars): each 8 px of viewport is 8 px of box,
+    // whatever the scrollbar width and the page height
+    await page.addStyleTag({ content: 'html { overflow-y: scroll; }' });
+    await page.waitForTimeout(400);
     // count the charts drawn from now on (a draw replaces the svg)
     await page.evaluate(() => {
       window.__priceDraws = 0;
@@ -299,7 +303,8 @@ test('price: the chart height is continuous across 480px and a resize across it 
     }
     await page.waitForTimeout(600);
     const draws = await page.evaluate(() => window.__priceDraws);
-    expect(draws).toBeLessThanOrEqual(4);
+    expect(draws, 'one draw per resize at most (debounced)').toBeGreaterThanOrEqual(1);
+    expect(draws, 'one draw per resize at most (debounced)').toBeLessThanOrEqual(4);
     await page.waitForTimeout(600);
     expect(await page.evaluate(() => window.__priceDraws), 'no further draws while the size is steady').toBe(draws);
   } finally {
