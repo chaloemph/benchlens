@@ -91,13 +91,13 @@ fn bad_profile_or_w_is_an_error_and_writes_nothing() {
         .success());
     let long = "a".repeat(33);
     let long_w = "a".repeat(201);
-    let cases: [(&str, &str, &str); 4] = [
-        ("--profile", "</script>", "profile"),
-        ("--profile", &long, "profile"),
-        ("--w", "cpu:1 web:2", "w"),
-        ("--w", &long_w, "w"),
+    let cases: [(&str, &str); 4] = [
+        ("--profile", "</script>"),
+        ("--profile", &long),
+        ("--w", "cpu:1 web:2"),
+        ("--w", &long_w),
     ];
-    for (flag, value, what) in cases {
+    for (flag, value) in cases {
         let out = dir.join("never.html");
         let r = benchlens(&db)
             .args([
@@ -115,11 +115,8 @@ fn bad_profile_or_w_is_an_error_and_writes_nothing() {
             .unwrap();
         let err = String::from_utf8_lossy(&r.stderr);
         assert!(!r.status.success(), "{flag} {value}");
-        assert!(err.contains("letters, digits"), "{err}");
-        assert!(
-            err.contains(&format!("--{what}")) || err.contains(what),
-            "{err}"
-        );
+        // the message names the flag, as the endpoint's names the parameter
+        assert!(err.contains(&format!("{flag}: letters, digits")), "{err}");
         assert!(!out.exists(), "{flag} {value} wrote a file");
     }
 }
