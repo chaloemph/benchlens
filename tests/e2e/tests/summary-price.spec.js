@@ -259,3 +259,50 @@ for (const [width, scheme] of [[1280, 'light'], [400, 'light'], [400, 'dark']]) 
     }
   });
 }
+
+test('price: the chart height is continuous across 480px and a resize across it draws once (example prices)', async ({ page, request }) => {
+  const { a, b } = await groupsUnderTest(request);
+  const cmp = { base: a, others: [b] };
+  const prices = priceTags(request);
+  try {
+    await prices.set(await runIdsOf(request, cmp, a), { price: '4000', price_unit: 'THB/month' });
+    await prices.set(await runIdsOf(request, cmp, b), { price: '6000', price_unit: 'THB/month' });
+    await page.setViewportSize({ width: 560, height: 900 });
+    await openSummary(page, url(cmp));
+    await expect(page.locator('#sum-price svg')).toBeVisible();
+    // count the charts drawn from now on (a draw replaces the svg)
+    await page.evaluate(() => {
+      window.__priceDraws = 0;
+      new MutationObserver((ms) => {
+        for (const m of ms) for (const n of m.addedNodes) if (n.nodeName === 'svg') window.__priceDraws += 1;
+      }).observe(document.getElementById('sum-price'), { childList: true, subtree: true });
+    });
+    const dims = () => page.locator('#sum-price svg').first().evaluate((svg) => {
+      const [, , w, h] = svg.getAttribute('viewBox').split(' ').map(Number);
+      return { w, h };
+    });
+    let last = await dims();
+    // 560 -> 440 in steps of 8 px (the redraw threshold): each drawn height is within 2 px of the one before, so
+    // there is no step at 480
+    for (let width = 552; width >= 440; width -= 8) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect.poll(async () => (await dims()).w, { message: `redrawn at ${width}` }).not.toBe(last.w);
+      const now = await dims();
+      expect(Math.abs(now.h - last.h), `height step ${last.h} -> ${now.h} at ${width}px`).toBeLessThanOrEqual(2);
+      last = now;
+    }
+    // across the old step in one resize, back and forth, then quiet: a few draws, no loop
+    await page.evaluate(() => { window.__priceDraws = 0; });
+    for (const width of [500, 460, 500, 460]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(250);
+    }
+    await page.waitForTimeout(600);
+    const draws = await page.evaluate(() => window.__priceDraws);
+    expect(draws).toBeLessThanOrEqual(4);
+    await page.waitForTimeout(600);
+    expect(await page.evaluate(() => window.__priceDraws), 'no further draws while the size is steady').toBe(draws);
+  } finally {
+    await prices.restore();
+  }
+});

@@ -24,6 +24,15 @@ export function incompleteText(incomplete) {
 /** Name of a profile of weightsFor: "Balanced", "Database", ..., "Custom". */
 export const profileName = (profile) => (Object.hasOwn(PROFILES, profile) ? PROFILES[profile].label : 'Custom');
 
+/**
+ * Height of a chart for a width: a continuous function of the width (300 px at 300 px wide and below, 340 px at
+ * 640 and above, linear between), never a step. A step at some width would make a chart drawn near it change the
+ * height of the page, which can make a scrollbar appear or go, which changes the width, which redraws.
+ */
+export function chartHeight(width) {
+  return Math.round(300 + 40 * Math.min(1, Math.max(0, (width - 300) / 340)));
+}
+
 // Redraw on width change. Charts are sized from the width of their box when drawn, so every chart block hands
 // its box and a draw function to `watchWidth`; one ResizeObserver per box, debounced. `stopWatching` (called
 // by index.js before each render, and by main.js when the view is left) disconnects all of them.
