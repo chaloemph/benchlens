@@ -6,7 +6,23 @@ automatically, see [docs/guide.md](docs/guide.md#upgrading)).
 
 ## [Unreleased]
 
-_Nothing yet._
+### Added
+
+- `benchlens export html --profile NAME --w WEIGHTS`: the file opens on the Summary with that workload profile
+  and custom weights, as the Summary's Export HTML button does. Same checks as `profile` and `w` of
+  `GET /api/export.html` (one shared function): a bad value is an error and writes no file; an empty value is
+  the same as none. Without the flags the file is unchanged.
+
+### Changed
+
+- Summary (internal): the focus restore after a re-render drops an unused second fallback (`data-focus-key`,
+  set by no block); it still goes by id, else by the control's place in its block.
+
+### Fixed
+
+- Summary: the price and scaling charts grow smoothly with the width (300 px high at 300 px wide, 340 px from
+  640 px) instead of jumping 40 px at 480 px wide, which could make the page's scrollbar come and go and redraw
+  the chart again.
 
 ## [0.2.1] - 2026-11-29
 

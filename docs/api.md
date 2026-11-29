@@ -223,7 +223,7 @@ The static HTML report of a comparison, the same file as `benchlens export html`
 once, plain words: letters, digits and `: , . _ -`, at most 32 and 200 characters, else 400; empty is the same
 as absent) are what the UI's Export button passes so that the file opens on the same scores. The server checks
 only these characters; the page reads them like the same parameters of a URL (an unknown profile or weights that
-cannot be read show Balanced with a note). Without them the file is the same as before they existed. The file opens from disk with no server: it inlines `web/index.html`, the CSS, d3,
+cannot be read show Balanced with a note). The CLI's `benchlens export html --profile P --w W` does the same, with the same checks (one shared function). Without them the file is the same as before they existed. The file opens from disk with no server: it inlines `web/index.html`, the CSS, d3,
 the modules of `web/js/` bundled with `web/export/offline.js`, the WASM verdict rule (base64, in
 `<script type="application/octet-stream" id="benchlens-wasm">`) and this JSON in
 `<script type="application/json" id="benchlens-data">` (`<`, `>`, `&`, U+2028, U+2029 written as `\uXXXX`):

@@ -627,6 +627,30 @@ pub fn file_name(base: &str, others: &[String]) -> String {
     format!("benchlens-{}.html", names.join("-vs-"))
 }
 
+/// Longest `profile` and `w` an export may open with.
+pub const MAX_PROFILE: usize = 32;
+pub const MAX_WEIGHTS: usize = 200;
+
+/// Checks an opening setting of the Summary view (`profile`, `w`; the endpoint's parameters and the CLI's
+/// `--profile` / `--w`): plain words only (letters, digits and `: , . _ -`, at most `max` characters), as the
+/// page validates them like a URL's. An empty value means "not given". Returns the message of the error.
+pub fn opening_setting(what: &str, v: Option<&str>, max: usize) -> Result<Option<String>, String> {
+    match v {
+        Some(v)
+            if v.len() > max
+                || !v.chars().all(|c| {
+                    c.is_ascii_alphanumeric() || matches!(c, ':' | ',' | '.' | '_' | '-')
+                }) =>
+        {
+            Err(format!(
+                "{what}: letters, digits and : , . _ - only, at most {max} characters"
+            ))
+        }
+        Some(v) if !v.is_empty() => Ok(Some(v.to_string())),
+        _ => Ok(None),
+    }
+}
+
 /// `GET /api/export.html?base=REF&other=REF[&other=REF...][&title=T][&profile=P][&w=W]`: the static HTML report, as a download.
 pub async fn export_html(
     State(st): State<AppState>,
@@ -648,22 +672,9 @@ pub async fn export_html(
     let title = crate::params::single(&p, "title")?.map(str::to_string);
     let profile = crate::params::single(&p, "profile")?.map(str::to_string);
     let weights = crate::params::single(&p, "w")?.map(str::to_string);
-    // opening settings of the Summary view: plain words only (the page validates them like a URL's)
-    let plain = |what: &str, v: &Option<String>, max: usize| match v {
-        Some(v)
-            if v.len() > max
-                || !v.chars().all(|c| {
-                    c.is_ascii_alphanumeric() || matches!(c, ':' | ',' | '.' | '_' | '-')
-                }) =>
-        {
-            Err(bad_request(format!(
-                "{what}: letters, digits and : , . _ - only, at most {max} characters"
-            )))
-        }
-        _ => Ok(()),
-    };
-    plain("profile", &profile, 32)?;
-    plain("w", &weights, 200)?;
+    let profile =
+        opening_setting("profile", profile.as_deref(), MAX_PROFILE).map_err(bad_request)?;
+    let weights = opening_setting("w", weights.as_deref(), MAX_WEIGHTS).map_err(bad_request)?;
     let name = file_name(&base, &others);
     let mut data = db(&st, move |s| {
         Ok(collect(
@@ -675,8 +686,8 @@ pub async fn export_html(
         )?)
     })
     .await?;
-    data.profile = profile.filter(|v| !v.is_empty());
-    data.w = weights.filter(|v| !v.is_empty());
+    data.profile = profile;
+    data.w = weights;
     let html = render_html(&data).map_err(|e| ApiError::internal(format!("{e:#}")))?;
     Ok((
         [

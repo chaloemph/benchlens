@@ -40,8 +40,8 @@ let renderSeq = 0;
 
 // Focus across re-renders. A re-render replaces the content of every slot, so the control the user was on (a
 // profile radio, a weight input, a "Show as table" summary, a chart point) would lose the keyboard focus. Before
-// a render the element that has the focus is noted by id, else by `data-focus-key`, else by its place among the
-// focusable elements of its slot; when the render is done the focus goes back there, unless the user has moved
+// a render the element that has the focus is noted by id, else by its place among the focusable
+// elements of its slot; when the render is done the focus goes back there, unless the user has moved
 // elsewhere meanwhile.
 const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [tabindex]';
 let pendingFocus = null;
@@ -51,7 +51,7 @@ function rememberFocus() {
   if (!a || a === document.body) return; // nothing focused (or already lost in a render that was superseded): keep what we have
   const slot = BLOCKS.map(([id]) => document.getElementById(id)).find((el) => el.contains(a));
   if (!slot) { pendingFocus = null; return; }
-  pendingFocus = { id: a.id || '', key: a.dataset.focusKey || '', slot: slot.id, index: [...slot.querySelectorAll(FOCUSABLE)].indexOf(a) };
+  pendingFocus = { id: a.id || '', slot: slot.id, index: [...slot.querySelectorAll(FOCUSABLE)].indexOf(a) };
 }
 
 function restoreFocus() {
@@ -62,8 +62,7 @@ function restoreFocus() {
   const slot = document.getElementById(want.slot);
   let target = null;
   if (want.id) target = document.getElementById(want.id);
-  if (!target && want.key) target = slot.querySelector(`[data-focus-key="${CSS.escape(want.key)}"]`);
-  if (!target && !want.id && !want.key && want.index >= 0) target = slot.querySelectorAll(FOCUSABLE)[want.index];
+  if (!target && !want.id && want.index >= 0) target = slot.querySelectorAll(FOCUSABLE)[want.index];
   if (target && slot.contains(target)) target.focus({ preventScroll: true });
 }
 

@@ -3,7 +3,7 @@
 // which builds the inputs; needs the `playwright` npm package and its chromium (not a project dependency).
 //
 //   node tests/export/offline.mjs REPORT.html EXPORTED.json [SWAPPED.json] [QUERY CLI.json]... [--hostile]
-//                                 [--prices=PRICES.json] [--no-price=PLAIN.html]
+//                                 [--prices=PRICES.json] [--no-price=PLAIN.html] [--opens=PROFILE@FILE.html [--opens-w=W]]
 //
 // EXPORTED.json: `benchlens compare BASE OTHER... --json` for the exported selection (checked on first load).
 // SWAPPED.json: the comparison with the first compared side as the baseline and the old baseline as the only
@@ -14,6 +14,8 @@
 // --prices=PRICES.json: `{side label: price}`, the example prices set on the runs of REPORT.html; the price block
 // must show them. --no-price=PLAIN.html: an export of the same sides before any price was set; its price block
 // is hidden, with the reason in the notes.
+// --opens=PROFILE@FILE.html: an export made with `--profile PROFILE` (and `--opens-w=W` for `--w W`); opened with no
+// profile in the link it must show the Summary with that profile (the same scores as score.js gives for it).
 // --hostile: the export holds labels such as `</script><img onerror=...>`; check nothing ran and the text shows
 // as text.
 
@@ -31,7 +33,9 @@ const plainArg = args.find((a) => a.startsWith('--no-price='));
 const plain = plainArg ? plainArg.slice('--no-price='.length) : null;
 const pricesArg = args.find((a) => a.startsWith('--prices='));
 const pricesFile = pricesArg ? pricesArg.slice('--prices='.length) : null;
-const [report, exportedJson, swappedJson, ...pairs] = args.filter((a) => a !== '--hostile' && a !== plainArg && a !== pricesArg);
+const opensArg = args.find((a) => a.startsWith('--opens='));
+const opensWArg = args.find((a) => a.startsWith('--opens-w='));
+const [report, exportedJson, swappedJson, ...pairs] = args.filter((a) => a !== '--hostile' && a !== plainArg && a !== pricesArg && a !== opensArg && a !== opensWArg);
 if (!report || !exportedJson) {
   console.error('usage: node tests/export/offline.mjs REPORT.html EXPORTED.json [SWAPPED.json] [QUERY CLI.json]... [--hostile]');
   process.exit(2);
@@ -196,6 +200,27 @@ if ((await page.getAttribute('nav a[aria-current="page"]', 'data-view')) !== 'su
   const w = 'cpu:3,disk:1,mem:0,net:1,pg:2,web:0';
   await page.goto(`${fileUrl}?${q}&profile=custom&w=${encodeURIComponent(w)}`);
   await checkSummary('summary, custom weights link', exportedJson, { profile: 'custom', w });
+  await page.goto(fileUrl);
+  await settle();
+}
+if (opensArg) {
+  // `benchlens export html --profile P [--w W]`: the file itself (no profile in the link) opens with them
+  const [profile, file] = opensArg.slice('--opens='.length).split('@');
+  const w = opensWArg ? opensWArg.slice('--opens-w='.length) : '';
+  const openUrl = pathToFileURL(path.resolve(file)).href;
+  fileUrls.add(openUrl);
+  await page.goto(openUrl);
+  await settle();
+  await checkSummary(`summary, exported with --profile ${profile}`, exportedJson, { profile, w });
+  // the controls show it too: the profile radio, and with --w each weight input
+  const checked = await page.$eval('input[name="sum-profile"]:checked', (e) => e.value).catch(() => null);
+  if (checked !== profile) problems.push(`exported with --profile ${profile}: the profile control shows ${checked ?? 'no choice'}`);
+  for (const pair of w ? w.split(',') : []) {
+    const [sec, value] = pair.split(':');
+    const shown = await page.$eval(`#sum-w-${sec}`, (e) => e.value).catch(() => null);
+    if (shown === null || Number(shown) !== Number(value)) problems.push(`exported with --w ${w}: the ${sec} weight shows ${shown}`);
+  }
+  console.log(`exported with --profile ${profile}${w ? ` --w ${w}` : ''}: the profile control${w ? ' and weight inputs' : ''} checked`);
   await page.goto(fileUrl);
   await settle();
 }

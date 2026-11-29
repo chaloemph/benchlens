@@ -7,7 +7,7 @@
 import { h, clear, showTip, hideTip } from '../ui.js';
 import { sidePrice, pricePerformance, paretoFrontier } from '../score.js';
 import { tableFallback } from './table.js';
-import { blockTitle, watchWidth, fmtScore, countsText as counts, profileName } from './common.js';
+import { blockTitle, watchWidth, chartHeight, fmtScore, countsText as counts, profileName } from './common.js';
 
 const NOTE = 'Price / performance: add a "price" tag to the runs of at least two sides to see it';
 const REASONS = {
@@ -44,7 +44,7 @@ function drawScatter(el, pp, frontier) {
   const d3 = window.d3;
   el.replaceChildren();
   const W = Math.max(300, Math.min(640, el.clientWidth || 640));
-  const H = W < 480 ? 300 : 340;
+  const H = chartHeight(W);
   const mg = { l: 48, r: 16, t: 14, b: 46 };
   const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
     .attr('aria-label', 'Overall score (summary) against price, one point per side; the points on the line are not beaten on both price and score');
