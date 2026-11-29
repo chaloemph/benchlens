@@ -57,7 +57,7 @@ test('stability: numbers equal score.js, in the table and in the dots', async ({
     const ranked = series.filter((s) => isNum(s.cv));
     if (drawnDots && ranked.length) {
       const worst = Math.max(...ranked.map((s) => s.cv));
-      const least = ranked.filter((s) => s.cv === worst);
+      const least = ranked.filter((s) => f1(s.cv) === f1(worst)); // tied as shown, one decimal
       await expect(lead).toContainText(least.length === 1 ? 'is the least stable overall' : 'tied as the least stable overall');
       for (const s of least) await expect(lead).toContainText(s.label);
       await expect(lead).toContainText(`median CV ${f1(worst)}`);

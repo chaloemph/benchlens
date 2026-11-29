@@ -78,14 +78,15 @@ export function baseStability(comparison) {
  * 'base' (cv_base, every metric once, as baseStability counts it).
  */
 export function overallStability(comparison, side) {
+  const scored = (r) => SECTIONS.includes(r.section); // e.g. burnin rows have no section score
   if (side === 'base') {
     const byId = new Map();
     for (let i = 0; i < (comparison.others || []).length; i++) {
-      for (const r of usedRows(comparison, i)) if (!byId.has(r.id)) byId.set(r.id, r);
+      for (const r of usedRows(comparison, i)) if (scored(r) && !byId.has(r.id)) byId.set(r.id, r);
     }
     return median([...byId.values()].filter((r) => isNum(r.cv_base)).map((r) => r.cv_base));
   }
-  return median(usedRows(comparison, side).filter((r) => isNum(r.cv_value)).map((r) => r.cv_value));
+  return median(usedRows(comparison, side).filter((r) => scored(r) && isNum(r.cv_value)).map((r) => r.cv_value));
 }
 
 /**

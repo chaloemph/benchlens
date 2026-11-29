@@ -148,13 +148,13 @@ test('stability: some CV null are skipped, medians of even counts average the mi
   checkAgainstPython(c, 'median');
 });
 
-test('overallStability: median of every usable CV across sections; null without data; cross_arch rows are left out', () => {
+test('overallStability: median of every usable CV across the six sections; null without data; cross_arch and burnin rows are left out', () => {
   const c = spread();
   checkAgainstPython(c, 'overall stability');
   const mk = (rows) => ({ base: { label: 'b' }, others: [{ label: 'x' }], rows });
   const row = (id, section, cv_value, cv_base, extra = {}) => ({ id, other: 0, section, base: 1, value: 1, direction: 'higher', cross_arch: false, verdict: 'not_clear', cv_value, cv_base, ...extra });
-  const m = mk([row('a', 'cpu', 1, 4), row('b', 'cpu', 3, 6), row('c', 'disk', 8, null), row('d', 'mem', 50, 50, { cross_arch: true }), row('e', 'net', null, 2), row('f', 'web', 5, 1, { value: 0 })]);
-  assert.equal(overallStability(m, 0), 3, 'median of 1, 3, 8; skips null, cross_arch and value 0');
+  const m = mk([row('a', 'cpu', 1, 4), row('b', 'cpu', 3, 6), row('c', 'disk', 8, null), row('d', 'mem', 50, 50, { cross_arch: true }), row('e', 'net', null, 2), row('f', 'web', 5, 1, { value: 0 }), row('g', 'burnin', 90, 90)]);
+  assert.equal(overallStability(m, 0), 3, 'median of 1, 3, 8; skips null, cross_arch, value 0 and a section without a score (burnin)');
   assert.equal(overallStability(m, 'base'), 4, 'median of 4, 6, 2');
   assert.equal(overallStability(mk([row('a', 'cpu', 1, 1), row('b', 'disk', 2, 2)]), 0), 1.5, 'even count averages the middle');
   for (const r of m.rows) { r.cv_value = null; r.cv_base = null; }

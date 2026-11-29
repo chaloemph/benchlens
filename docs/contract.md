@@ -88,9 +88,10 @@ between weights matter). An unknown profile, or custom weights that cannot be re
 skipped); the baseline uses `cv_base`. In %, lower is better. When every CV of a side is null (measured once)
 there is no stability figure.
 
-Each side also has one **overall stability** figure: the median of all its usable CV values across sections (the
-same rows, nulls skipped; `cv_base` for the baseline, each metric counted once), or `null` when it has none. The
-Stability block names the side with the highest overall figure as the least stable.
+Each side also has one **overall stability** figure: the median of all its usable CV values across the six
+sections (the same rows, nulls skipped; `cv_base` for the baseline, each metric counted once), or `null` when it
+has none. The Stability block names the side with the highest overall figure as the least stable (sides equal at
+the one decimal shown are named as tied).
 
 ```text
 overall_stability = median( cv_value of every row used by a section score of the side, cv not null )

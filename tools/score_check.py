@@ -95,14 +95,16 @@ def base_stability(cmp):
 
 def overall_stability(cmp, idx):
     """One CV figure per side: median of every usable cv_value across sections (None when there is none)."""
-    return median_or_none([r["cv_value"] for r in used_rows(cmp, idx) if r.get("cv_value") is not None])
+    return median_or_none([r["cv_value"] for r in used_rows(cmp, idx)
+                           if r["section"] in SECTIONS and r.get("cv_value") is not None])
 
 
 def base_overall_stability(cmp):
     seen = {}
     for i in range(len(cmp["others"])):
         for r in used_rows(cmp, i):
-            seen.setdefault(r["id"], r)
+            if r["section"] in SECTIONS:
+                seen.setdefault(r["id"], r)
     return median_or_none([r["cv_base"] for r in seen.values() if r.get("cv_base") is not None])
 
 

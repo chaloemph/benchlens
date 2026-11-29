@@ -24,10 +24,15 @@ export function seriesOf(scores) {
 
 const nameOf = (s) => s.label + (s.isBase ? ' (baseline)' : '');
 
+// Sides are compared on the overall figure as the sentence shows it (one decimal, pct1), so two sides that read
+// "4.0%" are named as tied rather than one of them winning on a digit nobody sees.
+const shown = (v) => v.toFixed(1); // what d3.format(".1f") in pct1 writes
+
 /**
  * The sentence above the chart. The least stable side is the one with the highest overall median CV (every side
- * tied at that figure is named); it adds that side's noisiest section, and the noisiest single cell of the chart
- * when that is another one. `secs` are the sections drawn. Without any CV there is nothing to compare.
+ * tied at that figure, to the 0.1 shown, is named); it adds that side's noisiest section, and the noisiest single
+ * cell of the chart when that is another one. `secs` are the sections drawn. Without any CV there is nothing to
+ * compare.
  */
 export function leadText(drawn, secs) {
   let top = null;
@@ -36,7 +41,7 @@ export function leadText(drawn, secs) {
   const cell = (c) => `${nameOf(c.s)} in ${sectionName(c.sec)}, median CV ${pct1(c.v)}`;
   const ranked = drawn.filter((s) => isNum(s.overall));
   const worst = ranked.length ? Math.max(...ranked.map((s) => s.overall)) : null;
-  const least = ranked.filter((s) => s.overall === worst);
+  const least = ranked.filter((s) => shown(s.overall) === shown(worst));
   if (!least.length) return `Noisiest: ${cell(top)}.`;
   let text;
   if (least.length === 1) {
