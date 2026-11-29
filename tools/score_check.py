@@ -93,6 +93,19 @@ def base_stability(cmp):
             for s in SECTIONS}
 
 
+def overall_stability(cmp, idx):
+    """One CV figure per side: median of every usable cv_value across sections (None when there is none)."""
+    return median_or_none([r["cv_value"] for r in used_rows(cmp, idx) if r.get("cv_value") is not None])
+
+
+def base_overall_stability(cmp):
+    seen = {}
+    for i in range(len(cmp["others"])):
+        for r in used_rows(cmp, i):
+            seen.setdefault(r["id"], r)
+    return median_or_none([r["cv_base"] for r in seen.values() if r.get("cv_base") is not None])
+
+
 def median_noise(cmp):
     """Median `noise` per section over the rows the section scores use, every compared side pooled."""
     rows = [r for i in range(len(cmp["others"])) for r in used_rows(cmp, i)]
@@ -119,23 +132,24 @@ def recompute(cmp, custom=None):
             "label": side["label"],
             "sections": sc,
             "stability": side_stability(cmp, i),
+            "overall_stability": overall_stability(cmp, i),
             "overall": {name: overall(sc, w) for name, w in profiles.items()},
         })
-    return {"base_stability": base_stability(cmp), "median_noise": median_noise(cmp), "sides": sides}
+    return {"base_stability": base_stability(cmp), "base_overall_stability": base_overall_stability(cmp), "median_noise": median_noise(cmp), "sides": sides}
 
 
 JS_DUMP = """
-import { sectionScores, sideStability, baseStability, medianNoise, overallScore, PROFILES, parseWeights } from %(mod)s;
+import { sectionScores, sideStability, baseStability, overallStability, medianNoise, overallScore, PROFILES, parseWeights } from %(mod)s;
 const cmp = JSON.parse(%(cmp)s);
 const custom = %(custom)s;
 const profiles = { ...Object.fromEntries(Object.entries(PROFILES).map(([k, v]) => [k, v.weights])) };
 if (custom) profiles.custom = parseWeights(custom);
 const sides = cmp.others.map((side, i) => {
   const sections = sectionScores(cmp, i);
-  return { label: side.label, sections, stability: sideStability(cmp, i),
+  return { label: side.label, sections, stability: sideStability(cmp, i), overall_stability: overallStability(cmp, i),
     overall: Object.fromEntries(Object.entries(profiles).map(([k, w]) => [k, overallScore(sections, w)])) };
 });
-console.log(JSON.stringify({ base_stability: baseStability(cmp), median_noise: medianNoise(cmp), sides }));
+console.log(JSON.stringify({ base_stability: baseStability(cmp), base_overall_stability: overallStability(cmp, 'base'), median_noise: medianNoise(cmp), sides }));
 """
 
 
