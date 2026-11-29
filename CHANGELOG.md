@@ -6,6 +6,10 @@ automatically, see [docs/guide.md](docs/guide.md#upgrading)).
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [0.2.1] - 2026-11-29
+
 ### Added
 
 - Summary: an **Export HTML** button. The file opens on the Summary with the chosen workload profile and custom
@@ -227,7 +231,8 @@ First public release.
   dashboards (metric over time, group vs group, runs). benchlens keeps the SQLite `-wal` and `-shm` files
   when it closes the database, so a read-only reader keeps working while benchlens is stopped.
 
-[Unreleased]: https://github.com/chaloemph/benchlens/compare/v0.2.0...main
+[Unreleased]: https://github.com/chaloemph/benchlens/compare/v0.2.1...main
+[0.2.1]: https://github.com/chaloemph/benchlens/releases/tag/v0.2.1
 [0.2.0]: https://github.com/chaloemph/benchlens/releases/tag/v0.2.0
 [0.1.4]: https://github.com/chaloemph/benchlens/releases/tag/v0.1.4
 [0.1.3]: https://github.com/chaloemph/benchlens/releases/tag/v0.1.3
