@@ -6,7 +6,28 @@ automatically, see [docs/guide.md](docs/guide.md#upgrading)).
 
 ## [Unreleased]
 
-_Nothing yet._
+### Added
+
+- Summary: an **Export HTML** button. The file opens on the Summary with the chosen workload profile and custom
+  weights. `GET /api/export.html` accepts optional `profile` and `w` for this (letters, digits and `: , . _ -`
+  only, at most 32 and 200 characters, else 400); without them the file is unchanged.
+- Summary, Stability: each side now has one overall stability figure (the median of all its CVs across the six
+  sections), and the sentence names the least stable side by it, with that side's noisiest section. Sides equal
+  at the one decimal shown are named as tied.
+
+### Changed
+
+- Summary, Leaderboard: the custom weight boxes accept any number from 0 up (e.g. 7 or 0.25), the same as a
+  link, and show a link's value exactly. Before, they took 0 to 5 in steps of 0.5.
+
+### Fixed
+
+- Summary: the price, stability and verdicts charts now redraw when the window width changes, as the scaling
+  chart already did. A focused chart point keeps the focus through the redraw.
+- Summary: after a re-render the keyboard focus returns to the control you were on, in every block (before: only
+  in the leaderboard).
+- Static export: a link to a view the file does not carry (for example `?view=runs`) opens the Summary instead
+  of Compare.
 
 ## [0.2.0] - 2026-11-29
 
