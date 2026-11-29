@@ -630,6 +630,17 @@ offline (`?profile=db` after the file name). In the page the reader can:
 - see the tally, heatmap, dot plots, statistics and hardware tables, as in the served UI;
 - trust that the numbers equal `benchlens compare`: they come from the same rule, compiled to WebAssembly.
 
+`--profile` and `--w` make the file open on a given workload profile (`balanced`, `web`, `db`, `compute` or
+`custom`) and custom weights, as the Export button does from the Summary; without them the file is the same as
+before. Both take only letters, digits and `: , . _ -` (at most 32 and 200 characters) and fail otherwise:
+
+```text
+$ benchlens export html --base group:x86-high --other group:arm64-high -o report-db.html --profile db
+wrote report-db.html (856 KB): 2 sides, 6 runs, 568 values
+$ benchlens export html --base group:x86-high --other group:arm64-high -o x.html --profile "a b"
+Error: --profile: letters, digits and : , . _ - only, at most 32 characters
+```
+
 It cannot import, tag or reach other data. A Content-Security-Policy in the file allows no network access.
 The Export HTML button of the Compare and Summary views (and `GET /api/export.html`) produces the same file for
 the shown sides; from the Summary it also carries the chosen profile and custom weights (`profile`, `w`), so the

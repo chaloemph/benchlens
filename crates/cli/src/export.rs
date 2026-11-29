@@ -1,7 +1,7 @@
 //! `benchlens export`: a comparison as one self-contained HTML file (built by `benchlens_server::export`, the
 //! same code as `GET /api/export.html`), or the values of sides as JSON or CSV.
 
-use anyhow::{bail, Context, Result};
+use anyhow::{anyhow, bail, Context, Result};
 use benchlens_core::compare::{self, stats, Side, Stat, ValueRow};
 use benchlens_core::store::Store;
 use benchlens_server::export as html;
@@ -29,6 +29,14 @@ pub enum ExportCmd {
         /// Title shown in the page (default: "BASE vs OTHER, ...").
         #[arg(long)]
         title: Option<String>,
+        /// Workload profile the Summary view opens with: balanced, web, db, compute or custom (the same as the
+        /// `profile` of the export endpoint; letters, digits and `: , . _ -`, at most 32).
+        #[arg(long, value_name = "NAME")]
+        profile: Option<String>,
+        /// Custom weights the Summary view opens with, for `--profile custom` (the same as the `w` of the
+        /// export endpoint, e.g. cpu:3,disk:1; letters, digits and `: , . _ -`, at most 200).
+        #[arg(long = "w", value_name = "WEIGHTS")]
+        weights: Option<String>,
     },
     /// Every value of each side plus its statistics per metric, as JSON (stdout without -o).
     Json {
@@ -76,8 +84,17 @@ pub fn run(db: &Path, cmd: ExportCmd) -> Result<()> {
             others,
             output,
             title,
+            profile,
+            weights,
         } => {
-            let data = html::collect(&store, &base, &others, &source_name(db), title.as_deref())?;
+            let profile = html::opening_setting("--profile", profile.as_deref(), html::MAX_PROFILE)
+                .map_err(|e| anyhow!(e))?;
+            let weights = html::opening_setting("--w", weights.as_deref(), html::MAX_WEIGHTS)
+                .map_err(|e| anyhow!(e))?;
+            let mut data =
+                html::collect(&store, &base, &others, &source_name(db), title.as_deref())?;
+            data.profile = profile;
+            data.w = weights;
             let page = html::render_html(&data)?;
             fs::write(&output, &page).with_context(|| format!("writing {}", output.display()))?;
             let values: usize = data.sides.iter().map(|s| s.values.len()).sum();

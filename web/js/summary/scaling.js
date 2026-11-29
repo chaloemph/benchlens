@@ -9,7 +9,7 @@
 import { h, clear, showTip, hideTip } from '../ui.js';
 import { sideVcpu, scalingEfficiency } from '../score.js';
 import { tableFallback } from './table.js';
-import { blockTitle, watchWidth, fmtScore, countsText, incompleteText as missing, profileName } from './common.js';
+import { blockTitle, watchWidth, chartHeight, fmtScore, countsText, incompleteText as missing, profileName } from './common.js';
 
 const HIDE_REASON = 'Scaling: pick sides of one architecture with different vCPU counts (for example a 2 and a 16 vCPU machine) to see it';
 const SYMBOLS = ['Circle', 'Square', 'Triangle', 'Diamond'];
@@ -89,7 +89,7 @@ function draw(box, model, profileName) {
   const d3 = window.d3;
   box.replaceChildren();
   const W = Math.max(280, Math.floor(box.clientWidth || 600));
-  const H = W < 480 ? 300 : 340;
+  const H = chartHeight(W);
   const mg = { l: 46, r: 16, t: 16, b: 46 };
   const svg = d3.select(box).append('svg').attr('role', 'img').attr('viewBox', `0 0 ${W} ${H}`).attr('width', W).attr('height', H)
     .attr('aria-label', 'Score (summary) against vCPU count, one line per architecture');
