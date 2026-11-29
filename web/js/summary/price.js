@@ -7,7 +7,7 @@
 import { h, clear, showTip, hideTip } from '../ui.js';
 import { sidePrice, pricePerformance, paretoFrontier } from '../score.js';
 import { tableFallback } from './table.js';
-import { blockTitle, fmtScore, countsText as counts, profileName } from './common.js';
+import { blockTitle, watchWidth, fmtScore, countsText as counts, profileName } from './common.js';
 
 const NOTE = 'Price / performance: add a "price" tag to the runs of at least two sides to see it';
 const REASONS = {
@@ -42,6 +42,7 @@ function entriesOf(ctx) {
 
 function drawScatter(el, pp, frontier) {
   const d3 = window.d3;
+  el.replaceChildren();
   const W = Math.max(300, Math.min(640, el.clientWidth || 640));
   const H = W < 480 ? 300 : 340;
   const mg = { l: 48, r: 16, t: 14, b: 46 };
@@ -130,6 +131,7 @@ export function render(el, ctx) {
   const chart = h('div', { class: 'chart sum-price-chart' });
   el.append(chart);
   drawScatter(chart, pp, frontier);
+  watchWidth(chart, () => drawScatter(chart, pp, frontier));
   el.append(indexList(pp, frontier));
   const probs = problemList(pp);
   if (probs) el.append(probs);

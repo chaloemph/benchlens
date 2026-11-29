@@ -8,7 +8,7 @@ import { h, clear, showTip, hideTip } from '../ui.js';
 import { SECTIONS } from '../score.js';
 import { sectionName, pct1 } from '../format.js';
 import { tableFallback } from './table.js';
-import { blockTitle, countsText as counts } from './common.js';
+import { blockTitle, watchWidth, countsText as counts } from './common.js';
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 
@@ -58,54 +58,59 @@ export function render(el, ctx) {
   clear(el, head);
 
   if (secs.length) {
-    const W = Math.max(280, el.clientWidth || 600);
     const lane = 15;
     const rowH = drawn.length * lane + 14;
     const wrap = h('div', { class: 'chart sum-stab-wrap' });
     el.append(wrap);
-    const svg = d3.select(wrap).append('svg').attr('class', 'sum-stab-chart').attr('role', 'img')
-      .attr('aria-label', 'Median CV in percent per section and side, lower is steadier');
-    const probe = svg.append('text').attr('class', 'lbl');
-    let lw = 0;
-    for (const sec of secs) { probe.text(sectionName(sec)); lw = Math.max(lw, probe.node().getComputedTextLength()); }
-    probe.remove();
-    const mg = { l: Math.min(Math.ceil(lw) + 12, Math.floor(W * 0.3)), r: 14, t: 8, b: 34 };
-    const H = mg.t + secs.length * rowH + mg.b;
-    svg.attr('viewBox', `0 0 ${W} ${H}`).attr('width', W).attr('height', H);
-    const maxV = d3.max([...drawn.flatMap((s) => secs.map((sec) => s.cv[sec])), ...secs.map((sec) => noise[sec])].filter(isNum)) || 1;
-    const x = d3.scaleLinear().domain([0, maxV * 1.08]).range([mg.l, W - mg.r]).nice();
-    const ticks = Math.max(2, Math.floor((W - mg.l - mg.r) / 70));
-    svg.append('g').attr('class', 'grid').selectAll('line').data(x.ticks(ticks)).join('line')
-      .attr('x1', x).attr('x2', x).attr('y1', mg.t).attr('y2', H - mg.b);
-    svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - mg.b})`)
-      .call(d3.axisBottom(x).ticks(ticks).tickFormat((v) => v + '%')).call((g) => g.select('.domain').remove());
-    svg.append('text').attr('class', 'lbl sum-stab-axis').attr('x', (mg.l + W - mg.r) / 2).attr('y', H - 4)
-      .attr('text-anchor', 'middle').text('Median CV (%), lower is steadier');
+    const drawChart = () => {
+      wrap.replaceChildren();
+      const W = Math.max(280, wrap.clientWidth || 600);
+      const svg = d3.select(wrap).append('svg').attr('class', 'sum-stab-chart').attr('role', 'img')
+        .attr('aria-label', 'Median CV in percent per section and side, lower is steadier');
+      const probe = svg.append('text').attr('class', 'lbl');
+      let lw = 0;
+      for (const sec of secs) { probe.text(sectionName(sec)); lw = Math.max(lw, probe.node().getComputedTextLength()); }
+      probe.remove();
+      const mg = { l: Math.min(Math.ceil(lw) + 12, Math.floor(W * 0.3)), r: 14, t: 8, b: 34 };
+      const H = mg.t + secs.length * rowH + mg.b;
+      svg.attr('viewBox', `0 0 ${W} ${H}`).attr('width', W).attr('height', H);
+      const maxV = d3.max([...drawn.flatMap((s) => secs.map((sec) => s.cv[sec])), ...secs.map((sec) => noise[sec])].filter(isNum)) || 1;
+      const x = d3.scaleLinear().domain([0, maxV * 1.08]).range([mg.l, W - mg.r]).nice();
+      const ticks = Math.max(2, Math.floor((W - mg.l - mg.r) / 70));
+      svg.append('g').attr('class', 'grid').selectAll('line').data(x.ticks(ticks)).join('line')
+        .attr('x1', x).attr('x2', x).attr('y1', mg.t).attr('y2', H - mg.b);
+      svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - mg.b})`)
+        .call(d3.axisBottom(x).ticks(ticks).tickFormat((v) => v + '%')).call((g) => g.select('.domain').remove());
+      svg.append('text').attr('class', 'lbl sum-stab-axis').attr('x', (mg.l + W - mg.r) / 2).attr('y', H - 4)
+        .attr('text-anchor', 'middle').text('Median CV (%), lower is steadier');
 
-    secs.forEach((sec, k) => {
-      const top0 = mg.t + k * rowH;
-      if (isNum(noise[sec])) {
-        svg.append('rect').attr('class', 'sum-stab-band').attr('x', x(0)).attr('y', top0 + 1)
-          .attr('width', Math.max(0, x(noise[sec]) - x(0))).attr('height', rowH - 2)
-          .append('title').text(`${sectionName(sec)}: within noise up to ${pct1(noise[sec])}`);
-        svg.append('line').attr('class', 'sum-stab-bandedge').attr('x1', x(noise[sec])).attr('x2', x(noise[sec]))
-          .attr('y1', top0 + 1).attr('y2', top0 + rowH - 1);
-      }
-      svg.append('text').attr('class', 'lbl').attr('x', 0).attr('y', top0 + rowH / 2 + 4).text(sectionName(sec));
-      svg.append('line').attr('class', 'sum-stab-sep').attr('x1', 0).attr('x2', W).attr('y1', top0 + rowH).attr('y2', top0 + rowH);
-      drawn.forEach((s, i) => {
-        if (!isNum(s.cv[sec])) return;
-        const y = top0 + 7 + lane * i + lane / 2;
-        const sym = d3.symbol(d3[symbolFor(series.indexOf(s))], 70);
-        const text = `${s.label}${s.isBase ? ' (baseline)' : ''}: ${sectionName(sec)}, median CV ${describe(s, sec).join(', ')}`;
-        const dot = svg.append('path').attr('class', 'sum-stab-dot ' + slotClass(series.indexOf(s)))
-          .attr('d', sym()).attr('transform', `translate(${x(s.cv[sec])},${y})`)
-          .attr('tabindex', 0).attr('role', 'img').attr('aria-label', text);
-        const lines = [`${s.label}${s.isBase ? ' (baseline)' : ''}`, `${sectionName(sec)}: median CV ${pct1(s.cv[sec])}`, ...describe(s, sec).slice(1)];
-        dot.on('mousemove', (ev) => showTip(ev, lines)).on('mouseleave', hideTip)
-          .on('focus', (ev) => showTip(ev, lines)).on('blur', hideTip);
+      secs.forEach((sec, k) => {
+        const top0 = mg.t + k * rowH;
+        if (isNum(noise[sec])) {
+          svg.append('rect').attr('class', 'sum-stab-band').attr('x', x(0)).attr('y', top0 + 1)
+            .attr('width', Math.max(0, x(noise[sec]) - x(0))).attr('height', rowH - 2)
+            .append('title').text(`${sectionName(sec)}: within noise up to ${pct1(noise[sec])}`);
+          svg.append('line').attr('class', 'sum-stab-bandedge').attr('x1', x(noise[sec])).attr('x2', x(noise[sec]))
+            .attr('y1', top0 + 1).attr('y2', top0 + rowH - 1);
+        }
+        svg.append('text').attr('class', 'lbl').attr('x', 0).attr('y', top0 + rowH / 2 + 4).text(sectionName(sec));
+        svg.append('line').attr('class', 'sum-stab-sep').attr('x1', 0).attr('x2', W).attr('y1', top0 + rowH).attr('y2', top0 + rowH);
+        drawn.forEach((s, i) => {
+          if (!isNum(s.cv[sec])) return;
+          const y = top0 + 7 + lane * i + lane / 2;
+          const sym = d3.symbol(d3[symbolFor(series.indexOf(s))], 70);
+          const text = `${s.label}${s.isBase ? ' (baseline)' : ''}: ${sectionName(sec)}, median CV ${describe(s, sec).join(', ')}`;
+          const dot = svg.append('path').attr('class', 'sum-stab-dot ' + slotClass(series.indexOf(s)))
+            .attr('d', sym()).attr('transform', `translate(${x(s.cv[sec])},${y})`)
+            .attr('tabindex', 0).attr('role', 'img').attr('aria-label', text);
+          const lines = [`${s.label}${s.isBase ? ' (baseline)' : ''}`, `${sectionName(sec)}: median CV ${pct1(s.cv[sec])}`, ...describe(s, sec).slice(1)];
+          dot.on('mousemove', (ev) => showTip(ev, lines)).on('mouseleave', hideTip)
+            .on('focus', (ev) => showTip(ev, lines)).on('blur', hideTip);
+        });
       });
-    });
+    };
+    drawChart();
+    watchWidth(wrap, drawChart);
 
     // legend: marker shape + line style as well as colour
     const legend = h('div', { class: 'legend sum-stab-legend' });
