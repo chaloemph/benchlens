@@ -10,7 +10,7 @@ Reviewer: L. Integration branch `integration/m8-followups-2`, from main ee2cb87 
 | | 3e7e676 | F41: the unused `data-focus-key` fallback of the focus restore is removed from `summary/index.js` |
 | | 6b639a6 | F42: `chartHeight(width)` in `summary/common.js` (300 px at 300 px wide and below, 340 px from 640, linear between), used by the price and scaling charts; e2e sweep across 480 px that counts draws |
 
-Five commits from L follow (listed under "Fixes"). Verdict: **accepted with fixes**.
+Six commits from L follow (listed under "Fixes"). Verdict: **accepted with fixes**.
 
 ## Checklist
 
@@ -99,6 +99,10 @@ as it was; F41's closure is recorded here (table below).
 - 37faab1: F42. The height e2e forces a steady scrollbar and requires at least one draw.
 - 016b44e: F40. Guide export sizes re-measured (856 KB; about 258 KB gzipped).
 - 016a176: CHANGELOG `[Unreleased]`: Added (F40), Changed, internal (F41), Fixed (F42).
+- daeb314: CI flake (first CI run of this pull request). `summary-resize.spec.js` (from F35, not changed by this
+  set) read `svg.parentElement` of a chart SVG that a redraw had just replaced, so `parentElement` was null. The
+  helper now gives NaN for a detached SVG, the polls try again, and the direct reads wait for an attached one.
+  Passed 5 of 5 with `--repeat-each=5` locally, and the whole suite again.
 
 ## Checks (on `integration/m8-followups-2`)
 
