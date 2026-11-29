@@ -45,6 +45,9 @@ test('checkWeights: any finite number from 0, at least one above 0', () => {
   assert.deepEqual(checkWeights(texts({ cpu: '0.3', net: '0.25' })).weights, { cpu: 0.3, disk: 1, mem: 1, net: 0.25, pg: 1, web: 1 });
   assert.deepEqual(checkWeights(texts({ mem: '-1' })), { section: 'mem', error: 'a weight cannot be negative' });
   for (const bad of ['', ' ', 'abc', 'Infinity', 'NaN']) assert.equal(checkWeights(texts({ net: bad })).section, 'net', JSON.stringify(bad));
+  // what formatWeights would write with an exponent cannot travel in a link
+  for (const bad of ['0.0000001', '1e-7', '1e21', '5e300']) assert.equal(checkWeights(texts({ pg: bad })).section, 'pg', bad);
+  assert.equal(checkWeights(texts({ pg: '0.000001', web: '1e20', cpu: '1e3' })).weights.cpu, 1000);
   assert.deepEqual(checkWeights(Object.fromEntries(SECTIONS.map((s) => [s, '0']))), { section: null, error: 'at least one weight must be above 0' });
   assert.equal(checkWeights(null).section, 'cpu');
 });
@@ -60,6 +63,11 @@ test('checkWeights: whatever it accepts, formatWeights writes and parseWeights r
   for (const t of [texts({}), texts({ cpu: '3', disk: '0', net: '0.5' }), texts({ cpu: '7', disk: '0.25', mem: '12.5' }), texts({ cpu: '0', disk: '0', mem: '0', net: '0', pg: '0', web: '0.5' })]) {
     const { weights } = checkWeights(t);
     assert.deepEqual(parseWeights(formatWeights(weights)), weights);
+  }
+  for (const v of ['0.000001', '0.1', '0.30000000000000004', '7', '123456.789', '1e20', '99999999999999999999']) {
+    const { weights } = checkWeights(texts({ disk: v }));
+    assert.ok(weights, v);
+    assert.deepEqual(parseWeights(formatWeights(weights)), weights, v);
   }
 });
 

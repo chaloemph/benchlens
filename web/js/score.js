@@ -137,10 +137,9 @@ export function parseWeights(str) {
 }
 
 /**
- * The six custom weights as typed (`{section: text}`), checked as the profile control allows them: a number from
- `{weights}` (every section), or `{error, section}` with `section`
- * the first offending one (null when the error is about all of them). parseWeights reads any link; this is the
- * stricter check of what the user types.
+ * The six custom weights as typed (`{section: text}`): each a finite number from 0 up, any step, that a link
+ * can carry (formatWeights writes it as a plain decimal, so 0 or 0.000001 to 10^20), at least one above 0. `{weights}` (every section), or
+ * `{error, section}` with `section` the first offending one (null when the error is about all of them).
  */
 export function checkWeights(texts) {
   const weights = {};
@@ -149,6 +148,8 @@ export function checkWeights(texts) {
     const v = Number(t);
     if (!t || !Number.isFinite(v)) return { section: sec, error: 'enter a number, 0 or more' };
     if (v < 0) return { section: sec, error: 'a weight cannot be negative' };
+    // a link holds plain decimals only (parseWeights): 1e-7 or 1e+21 would not read back
+    if (/e/i.test(String(v))) return { section: sec, error: 'use 0 or a number from 0.000001 to 10^20' };
     weights[sec] = v;
   }
   if (!SECTIONS.some((s) => weights[s] > 0)) return { section: null, error: 'at least one weight must be above 0' };
