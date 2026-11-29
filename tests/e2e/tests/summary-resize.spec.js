@@ -3,11 +3,19 @@
 
 import { test, expect, pickComparisons, sidesQuery } from './helpers.js';
 
-const svgWidth = (page, sel) => page.locator(sel).evaluate((svg) => ({
-  attr: Number(svg.getAttribute('width')),
-  box: svg.parentElement.getBoundingClientRect().width,
+// A redraw replaces the SVG, so the one the locator found can be detached by the time it is read: then the
+// result is NaN (a poll tries again) instead of an error.
+const svgWidth = (page, sel) => page.locator(sel).first().evaluate((svg) => ({
+  attr: svg.isConnected ? Number(svg.getAttribute('width')) : NaN,
+  box: svg.parentElement ? svg.parentElement.getBoundingClientRect().width : NaN,
   view: Number(svg.getAttribute('viewBox').split(' ')[2]),
 }));
+/** svgWidth of an attached SVG (polls past a redraw in progress). */
+async function attachedWidth(page, sel) {
+  let n;
+  await expect.poll(async () => (n = await svgWidth(page, sel)).box).not.toBeNaN();
+  return n;
+}
 
 test('summary: stability and verdicts charts follow the viewport width', async ({ page, request }) => {
   const [cmp] = await pickComparisons(request);
@@ -17,13 +25,13 @@ test('summary: stability and verdicts charts follow the viewport width', async (
   const verd = '#sum-verdicts .sum-verdicts-side svg';
   await expect(page.locator(stab)).toBeVisible();
   await expect(page.locator(verd).first()).toBeVisible();
-  const wide = { stab: await svgWidth(page, stab), verd: await svgWidth(page, verd) };
+  const wide = { stab: await attachedWidth(page, stab), verd: await attachedWidth(page, verd) };
 
   await page.setViewportSize({ width: 520, height: 900 });
   await expect.poll(async () => (await svgWidth(page, stab)).attr, { message: 'stability redraws narrower' }).toBeLessThan(wide.stab.attr);
   await expect.poll(async () => (await svgWidth(page, verd)).attr, { message: 'verdicts redraw narrower' }).toBeLessThan(wide.verd.attr);
   for (const sel of [stab, verd]) {
-    const n = await svgWidth(page, sel);
+    const n = await attachedWidth(page, sel);
     expect(n.view).toBe(n.attr);                 // drawn for this width, not scaled down from the old one
     expect(n.attr).toBeLessThanOrEqual(Math.ceil(n.box));
   }
