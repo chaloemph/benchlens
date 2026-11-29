@@ -339,7 +339,10 @@ async fn endpoint_refuses_unsafe_summary_settings() {
         let r = get(&st, &format!("/api/export.html?{q}&{extra}")).await;
         assert_eq!(r.status, StatusCode::BAD_REQUEST, "{extra}: {}", r.body);
         let v: Value = serde_json::from_str(&r.body).unwrap();
-        assert!(v["error"].as_str().is_some_and(|e| !e.is_empty()), "{extra}");
+        assert!(
+            v["error"].as_str().is_some_and(|e| !e.is_empty()),
+            "{extra}"
+        );
     }
     // the longest accepted values
     let r = get(
