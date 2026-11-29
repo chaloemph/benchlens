@@ -73,6 +73,22 @@ export function baseStability(comparison) {
 }
 
 /**
+ * One stability figure per side: the median of all its usable CV values across sections (the rows its section
+ * scores use, nulls skipped), in %, or null when there is none. `side` is a compared side's index (cv_value) or
+ * 'base' (cv_base, every metric once, as baseStability counts it).
+ */
+export function overallStability(comparison, side) {
+  if (side === 'base') {
+    const byId = new Map();
+    for (let i = 0; i < (comparison.others || []).length; i++) {
+      for (const r of usedRows(comparison, i)) if (!byId.has(r.id)) byId.set(r.id, r);
+    }
+    return median([...byId.values()].filter((r) => isNum(r.cv_base)).map((r) => r.cv_base));
+  }
+  return median(usedRows(comparison, side).filter((r) => isNum(r.cv_value)).map((r) => r.cv_value));
+}
+
+/**
  * `{section: median noise threshold in % | null}`: the `noise` of the rows the section scores use, pooled over
  * every compared side (a metric counts once per side). The stability chart draws it as the "within noise" band.
  */
@@ -121,7 +137,7 @@ export function parseWeights(str) {
 
 /**
  * The six custom weights as typed (`{section: text}`), checked as the profile control allows them: a number from
- * 0 to 5 in steps of 0.5, at least one above 0. `{weights}` (every section), or `{error, section}` with `section`
+ `{weights}` (every section), or `{error, section}` with `section`
  * the first offending one (null when the error is about all of them). parseWeights reads any link; this is the
  * stricter check of what the user types.
  */
@@ -130,10 +146,8 @@ export function checkWeights(texts) {
   for (const sec of SECTIONS) {
     const t = String((texts && texts[sec]) ?? '').trim();
     const v = Number(t);
-    if (!t || !Number.isFinite(v)) return { section: sec, error: 'enter a number from 0 to 5' };
+    if (!t || !Number.isFinite(v)) return { section: sec, error: 'enter a number, 0 or more' };
     if (v < 0) return { section: sec, error: 'a weight cannot be negative' };
-    if (v > 5) return { section: sec, error: 'the largest weight is 5' };
-    if (!Number.isInteger(v * 2)) return { section: sec, error: 'use steps of 0.5' };
     weights[sec] = v;
   }
   if (!SECTIONS.some((s) => weights[s] > 0)) return { section: null, error: 'at least one weight must be above 0' };
@@ -157,17 +171,17 @@ export function weightsFor(profile, w) {
 }
 
 /**
- * Everything the blocks read, computed once: `{ weights, noise, base: {label, stability, overall}, sides: [{index,
- * label, sections, stability, overall}] }` (`noise` = medianNoise). The baseline is 100 by definition.
+ * Everything the blocks read, computed once: `{ weights, noise, base: {label, stability, cv, overall}, sides: [{index,
+ * label, sections, stability, cv, overall}] }` (`noise` = medianNoise). The baseline is 100 by definition.
  */
 export function scoresFor(comparison, weights) {
   return {
     weights,
     noise: medianNoise(comparison),
-    base: { label: comparison.base.label, stability: baseStability(comparison), overall: { score: 100, incomplete: [] } },
+    base: { label: comparison.base.label, stability: baseStability(comparison), cv: overallStability(comparison, 'base'), overall: { score: 100, incomplete: [] } },
     sides: (comparison.others || []).map((side, index) => {
       const sections = sectionScores(comparison, index);
-      return { index, label: side.label, sections, stability: sideStability(comparison, index), overall: overallScore(sections, weights) };
+      return { index, label: side.label, sections, stability: sideStability(comparison, index), cv: overallStability(comparison, index), overall: overallScore(sections, weights) };
     }),
   };
 }

@@ -39,18 +39,25 @@ test('medianNoise: rows of every compared side are pooled; an even count average
 
 const texts = (over) => ({ cpu: '1', disk: '1', mem: '1', net: '1', pg: '1', web: '1', ...over });
 
-test('checkWeights: 0 to 5 in steps of 0.5, at least one above 0', () => {
+test('checkWeights: any finite number from 0, at least one above 0', () => {
   assert.deepEqual(checkWeights(texts({ disk: '0', net: '2.5', web: ' 5 ' })), { weights: { cpu: 1, disk: 0, mem: 1, net: 2.5, pg: 1, web: 5 } });
+  assert.deepEqual(checkWeights(texts({ pg: '6', cpu: '7', mem: '100' })).weights, { cpu: 7, disk: 1, mem: 100, net: 1, pg: 6, web: 1 });
+  assert.deepEqual(checkWeights(texts({ cpu: '0.3', net: '0.25' })).weights, { cpu: 0.3, disk: 1, mem: 1, net: 0.25, pg: 1, web: 1 });
   assert.deepEqual(checkWeights(texts({ mem: '-1' })), { section: 'mem', error: 'a weight cannot be negative' });
-  assert.deepEqual(checkWeights(texts({ pg: '6' })), { section: 'pg', error: 'the largest weight is 5' });
-  assert.deepEqual(checkWeights(texts({ cpu: '0.3' })), { section: 'cpu', error: 'use steps of 0.5' });
-  for (const bad of ['', ' ', 'abc', 'Infinity']) assert.equal(checkWeights(texts({ net: bad })).section, 'net', JSON.stringify(bad));
+  for (const bad of ['', ' ', 'abc', 'Infinity', 'NaN']) assert.equal(checkWeights(texts({ net: bad })).section, 'net', JSON.stringify(bad));
   assert.deepEqual(checkWeights(Object.fromEntries(SECTIONS.map((s) => [s, '0']))), { section: null, error: 'at least one weight must be above 0' });
   assert.equal(checkWeights(null).section, 'cpu');
 });
 
+test('checkWeights accepts what parseWeights reads from a link', () => {
+  const link = 'cpu:7,disk:0.25,mem:12.5,net:0,pg:0.5,web:1';
+  const parsed = parseWeights(link);
+  assert.deepEqual(checkWeights(Object.fromEntries(SECTIONS.map((s) => [s, String(parsed[s])]))).weights, parsed);
+  assert.equal(formatWeights(parsed), link);
+});
+
 test('checkWeights: whatever it accepts, formatWeights writes and parseWeights reads back', () => {
-  for (const t of [texts({}), texts({ cpu: '3', disk: '0', net: '0.5' }), texts({ cpu: '0', disk: '0', mem: '0', net: '0', pg: '0', web: '0.5' })]) {
+  for (const t of [texts({}), texts({ cpu: '3', disk: '0', net: '0.5' }), texts({ cpu: '7', disk: '0.25', mem: '12.5' }), texts({ cpu: '0', disk: '0', mem: '0', net: '0', pg: '0', web: '0.5' })]) {
     const { weights } = checkWeights(t);
     assert.deepEqual(parseWeights(formatWeights(weights)), weights);
   }

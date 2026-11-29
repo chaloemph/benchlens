@@ -123,7 +123,7 @@ function customInputs(weights) {
     change({ profile: 'custom', w });
   };
   for (const sec of SECTIONS) {
-    const input = h('input', { type: 'number', min: '0', max: '5', step: '0.5', value: String(weights[sec]), id: 'sum-w-' + sec });
+    const input = h('input', { type: 'number', min: '0', step: '0.5', value: String(weights[sec]), id: 'sum-w-' + sec });
     input.addEventListener('change', apply);
     inputs[sec] = input;
     grid.append(h('label', { class: 'sum-board-weight', for: 'sum-w-' + sec }, h('span', { text: sectionName(sec) }), input));

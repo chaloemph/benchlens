@@ -80,12 +80,21 @@ above 0 has a score, the overall score is `null`. A section's weight of 0 leaves
 | `compute` (batch) | 3 | 0.5 | 2 | 0 | 0 | 0 |
 
 Custom weights travel in the URL (`profile=custom&w=cpu:1,disk:3,...`, a section left out has weight 0); nothing
-is stored on the server. An unknown profile, or custom weights that cannot be read or are all 0, fall back to
+is stored on the server. A weight is any finite number from 0 up (`7` and `0.25` are fine; only the ratios
+between weights matter). An unknown profile, or custom weights that cannot be read or are all 0, fall back to
 `balanced`.
 
 **Stability**: per side and section, the median of `cv_value` over the rows used for the section score (nulls
 skipped); the baseline uses `cv_base`. In %, lower is better. When every CV of a side is null (measured once)
 there is no stability figure.
+
+Each side also has one **overall stability** figure: the median of all its usable CV values across sections (the
+same rows, nulls skipped; `cv_base` for the baseline, each metric counted once), or `null` when it has none. The
+Stability block names the side with the highest overall figure as the least stable.
+
+```text
+overall_stability = median( cv_value of every row used by a section score of the side, cv not null )
+```
 
 **Price**: tags on runs. `price` is a positive decimal number with `.` as the decimal point and no thousands
 separator (`4500`, `0.096`); anything else is an invalid price (shown, not used). `price_unit` is optional free

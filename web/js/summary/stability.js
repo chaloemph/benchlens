@@ -12,16 +12,47 @@ import { blockTitle, countsText as counts } from './common.js';
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 
-/** The sides as chart series: baseline first, with `cv` per section and whether it was measured once. */
+/** The sides as chart series: baseline first, with `cv` per section, `overall` (the one median CV of the side) and whether it was measured once. */
 export function seriesOf(scores) {
-  const mk = (label, cv, sections, isBase) => ({
-    label, cv, sections, isBase,
+  const mk = (label, cv, sections, isBase, overall) => ({
+    label, cv, sections, isBase, overall,
     measuredOnce: !SECTIONS.some((s) => isNum(cv[s])),
   });
-  return [mk(scores.base.label, scores.base.stability, null, true),
-    ...scores.sides.map((s) => mk(s.label, s.stability, s.sections, false))];
+  return [mk(scores.base.label, scores.base.stability, null, true, scores.base.cv),
+    ...scores.sides.map((s) => mk(s.label, s.stability, s.sections, false, s.cv))];
 }
 
+const nameOf = (s) => s.label + (s.isBase ? ' (baseline)' : '');
+
+/**
+ * The sentence above the chart. The least stable side is the one with the highest overall median CV (every side
+ * tied at that figure is named); it adds that side's noisiest section, and the noisiest single cell of the chart
+ * when that is another one. `secs` are the sections drawn. Without any CV there is nothing to compare.
+ */
+export function leadText(drawn, secs) {
+  let top = null;
+  for (const s of drawn) for (const sec of secs) if (isNum(s.cv[sec]) && (!top || s.cv[sec] > top.v)) top = { s, sec, v: s.cv[sec] };
+  if (!top) return 'No side has repeated measurements, so there is no stability data to compare.';
+  const cell = (c) => `${nameOf(c.s)} in ${sectionName(c.sec)}, median CV ${pct1(c.v)}`;
+  const ranked = drawn.filter((s) => isNum(s.overall));
+  const worst = ranked.length ? Math.max(...ranked.map((s) => s.overall)) : null;
+  const least = ranked.filter((s) => s.overall === worst);
+  if (!least.length) return `Noisiest: ${cell(top)}.`;
+  let text;
+  if (least.length === 1) {
+    const s = least[0];
+    let own = null;
+    for (const sec of secs) if (isNum(s.cv[sec]) && (!own || s.cv[sec] > own.v)) own = { sec, v: s.cv[sec] };
+    text = `${nameOf(s)} is the least stable overall (median CV ${pct1(s.overall)})`;
+    if (own) text += `; its noisiest section is ${sectionName(own.sec)} (${pct1(own.v)})`;
+  } else {
+    const names = least.map(nameOf);
+    text = `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} are tied as the least stable overall (median CV ${pct1(worst)})`;
+  }
+  text += '.';
+  if (!(least.length === 1 && least[0] === top.s)) text += ` Noisiest single cell: ${cell(top)}.`;
+  return text;
+}
 
 /** Tooltip / table text of one dot. */
 function describe(series, sec) {
@@ -46,14 +77,8 @@ export function render(el, ctx) {
   const once = series.filter((s) => s.measuredOnce);
   const secs = SECTIONS.filter((sec) => drawn.some((s) => isNum(s.cv[sec])));
 
-  // the noisiest cell
-  let top = null;
-  for (const s of drawn) for (const sec of secs) if (isNum(s.cv[sec]) && (!top || s.cv[sec] > top.v)) top = { s, sec, v: s.cv[sec] };
-
   const head = [blockTitle('Stability')];
-  head.push(h('p', { class: 'sum-stab-lead', text: top
-    ? `Noisiest: ${top.s.label}${top.s.isBase ? ' (baseline)' : ''} in ${sectionName(top.sec)}, median CV ${pct1(top.v)}.`
-    : 'No side has repeated measurements, so there is no stability data to compare.' }));
+  head.push(h('p', { class: 'sum-stab-lead', text: leadText(drawn, secs) }));
   head.push(h('p', { class: 'muted', text: 'Median CV (spread between repeated runs) of the results behind each section score; lower is steadier. Shaded band: median noise threshold of the section. Summary only, verdicts are unchanged.' }));
   clear(el, head);
 

@@ -2,7 +2,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sectionScores, sideStability, baseStability, overallScore, PROFILES, SECTIONS, scoresFor } from '../../web/js/score.js';
+import { sectionScores, sideStability, baseStability, overallStability, overallScore, PROFILES, SECTIONS, scoresFor } from '../../web/js/score.js';
 import { example, clone, close, checkAgainstPython } from './_helpers.mjs';
 
 const real = () => example('compare');
@@ -146,6 +146,25 @@ test('stability: some CV null are skipped, medians of even counts average the mi
   netRows.forEach((r, i) => { r.cv_value = [1, 3, 8, 20][i] ?? 2; });
   assert.ok(netRows.length >= 4);
   checkAgainstPython(c, 'median');
+});
+
+test('overallStability: median of every usable CV across sections; null without data; cross_arch rows are left out', () => {
+  const c = spread();
+  checkAgainstPython(c, 'overall stability');
+  const mk = (rows) => ({ base: { label: 'b' }, others: [{ label: 'x' }], rows });
+  const row = (id, section, cv_value, cv_base, extra = {}) => ({ id, other: 0, section, base: 1, value: 1, direction: 'higher', cross_arch: false, verdict: 'not_clear', cv_value, cv_base, ...extra });
+  const m = mk([row('a', 'cpu', 1, 4), row('b', 'cpu', 3, 6), row('c', 'disk', 8, null), row('d', 'mem', 50, 50, { cross_arch: true }), row('e', 'net', null, 2), row('f', 'web', 5, 1, { value: 0 })]);
+  assert.equal(overallStability(m, 0), 3, 'median of 1, 3, 8; skips null, cross_arch and value 0');
+  assert.equal(overallStability(m, 'base'), 4, 'median of 4, 6, 2');
+  assert.equal(overallStability(mk([row('a', 'cpu', 1, 1), row('b', 'disk', 2, 2)]), 0), 1.5, 'even count averages the middle');
+  for (const r of m.rows) { r.cv_value = null; r.cv_base = null; }
+  assert.equal(overallStability(m, 0), null);
+  assert.equal(overallStability(m, 'base'), null);
+  assert.equal(overallStability(mk([]), 0), null);
+  assert.equal(overallStability(mk([]), 'base'), null);
+  const sc = scoresFor(c, PROFILES.balanced.weights);
+  assert.equal(sc.base.cv, overallStability(c, 'base'));
+  sc.sides.forEach((x, i) => assert.equal(x.cv, overallStability(c, i)));
 });
 
 test('baseStability counts a metric once even when several sides use it', () => {
