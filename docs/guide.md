@@ -471,7 +471,10 @@ link with `base=` / `other=` in the URL.
 
 `/?view=summary` (the view a link without `view` opens) turns one comparison into six blocks, top to bottom.
 Its sides are those of Compare (`base`, `other`); the "Sides: ... · change" line under the title leads there
-with the same selection. Pick a baseline and at least one other side first.
+with the same selection. Pick a baseline and at least one other side first. The **Export HTML** button under
+the line downloads the [static report](#exporting) of these sides; it opens on the Summary with the workload
+profile (and custom weights) you have chosen. Charts redraw when the window changes width, and the keyboard
+focus stays on the control you used when the page redraws.
 
 ![Summary view of the POC data: leaderboard and radar of x86-high, arm64-high and x86-std](img/summary.png)
 
@@ -504,7 +507,7 @@ without a positive value on both sides are left out.
 
 - **Leaderboard.** One bar per side, the baseline at 100, best first, with the counts under each bar. The
   profile says how much each section matters: Balanced (all equal), Web app, Database, Compute, or Custom with
-  six weights (0 to 5). The **overall score** is the weighted geometric mean of the section scores. A section
+  six weights (any number from 0 up, the arrows of a box step by 0.5, a link may carry any such as `0.25` or `7`; only the ratios matter). The **overall score** is the weighted geometric mean of the section scores. A section
   with no results shows "no data" and, if the profile needs it, the side is marked "incomplete: no web
   results". The profile and the weights are in the URL (`profile=db`, or `profile=custom&w=cpu:3,disk:1,mem:0,net:1,pg:2,web:0`),
   so a link shares them; nothing is stored on a server. Changing the profile redraws every block.
@@ -521,7 +524,8 @@ without a positive value on both sides are left out.
   efficiency: score divided by what linear scaling would give. A side whose runs mix vCPU counts or
   architectures is skipped.
 - **Stability.** Median CV (spread between repeated runs, in %) per section and side; lower is steadier. A
-  shaded band is the noise threshold of the section. A side measured only once has no CV and is listed as
+  shaded band is the noise threshold of the section. The sentence above names the least stable side by its
+  overall figure (the median of all its CVs across sections) and that side's noisiest section. A side measured only once has no CV and is listed as
   "measured once: no stability data".
 - **Verdicts by section.** Diverging bars per side and section: better to the right, worse to the left, within
   noise grey in the middle. These counts are the `tallies` of `/api/compare`, the same numbers as
@@ -627,8 +631,10 @@ offline (`?profile=db` after the file name). In the page the reader can:
 - trust that the numbers equal `benchlens compare`: they come from the same rule, compiled to WebAssembly.
 
 It cannot import, tag or reach other data. A Content-Security-Policy in the file allows no network access.
-The Export HTML button of the Compare view (and `GET /api/export.html`) produces the same file for the
-shown sides.
+The Export HTML button of the Compare and Summary views (and `GET /api/export.html`) produces the same file for
+the shown sides; from the Summary it also carries the chosen profile and custom weights (`profile`, `w`), so the
+file opens on the same scores. A link to a view the file does not carry (for example `?view=runs`) opens the
+Summary.
 
 Values for a spreadsheet or a script, one row per raw value:
 

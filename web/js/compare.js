@@ -3,7 +3,7 @@
 
 import { api } from './api.js';
 import { store, sideInfo, sortedGroups, sortedRuns, groupRef, quickPicks, splitKeys, splitValues, splitRef } from './data.js';
-import { setState } from './state.js';
+import { setState, DEFAULTS } from './state.js';
 import { h, clear, stateBlock, errorBlock, showTip, hideTip } from './ui.js';
 import { archName, fmt, pct, pct1, sectionName, sortSections, VERDICT_TEXT } from './format.js';
 
@@ -275,9 +275,13 @@ function exportFileName(s) {
   return 'benchlens-' + [s.base, ...s.other.slice(0, 3)].map(part).join('-vs-') + '.html';
 }
 
-function syncExport(s) {
-  const btn = document.getElementById('export-html');
-  const status = document.getElementById('export-status');
+/**
+ * Wire an Export HTML button to the sides and Summary settings (`profile`, `w`) of the URL state `s`. Compare and
+ * Summary each have a button (and status line) with their own ids; both go through here.
+ */
+export function syncExport(s, btnId = 'export-html', statusId = 'export-status') {
+  const btn = document.getElementById(btnId);
+  const status = document.getElementById(statusId);
   btn.hidden = typeof api.exportHtml !== 'function';
   if (btn.hidden) return;
   btn.disabled = !s.base || !s.other.length;
@@ -285,7 +289,10 @@ function syncExport(s) {
     btn.disabled = true;
     status.textContent = 'Building the report…';
     try {
-      const html = await api.exportHtml(s.base, s.other);
+      const html = await api.exportHtml(s.base, s.other, {
+        profile: s.profile !== DEFAULTS.profile ? s.profile : '',
+        w: s.profile !== DEFAULTS.profile ? s.w : '',
+      });
       const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
       const a = h('a', { href: url, download: exportFileName(s) });
       document.body.append(a);

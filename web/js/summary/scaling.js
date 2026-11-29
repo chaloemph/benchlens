@@ -9,7 +9,7 @@
 import { h, clear, showTip, hideTip } from '../ui.js';
 import { sideVcpu, scalingEfficiency } from '../score.js';
 import { tableFallback } from './table.js';
-import { blockTitle, fmtScore, countsText, incompleteText as missing, profileName } from './common.js';
+import { blockTitle, watchWidth, fmtScore, countsText, incompleteText as missing, profileName } from './common.js';
 
 const HIDE_REASON = 'Scaling: pick sides of one architecture with different vCPU counts (for example a 2 and a 16 vCPU machine) to see it';
 const SYMBOLS = ['Circle', 'Square', 'Triangle', 'Diamond'];
@@ -189,15 +189,5 @@ export function render(el, ctx) {
     }));
 
   draw(box, model, profile);
-  // redraw when the slot changes width (window resize, rotation); stops once the chart is replaced
-  if (typeof ResizeObserver === 'function') {
-    let width = box.clientWidth;
-    const ro = new ResizeObserver(() => {
-      if (!box.isConnected) { ro.disconnect(); return; }
-      if (Math.abs(box.clientWidth - width) < 8) return;
-      width = box.clientWidth;
-      draw(box, model, profile);
-    });
-    ro.observe(box);
-  }
+  watchWidth(box, () => draw(box, model, profile));
 }

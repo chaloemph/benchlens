@@ -1,4 +1,4 @@
-// The Export button of the compare view downloads the static HTML report of the current sides, the same file
+// The Export button of the Compare and Summary views downloads the static HTML report of the current sides, the same file
 // as GET /api/export.html. tests/export/run.sh (run by scripts/e2e.sh after this suite) opens such a file from
 // disk with the network off and checks its numbers against `benchlens compare --json`.
 
@@ -82,6 +82,63 @@ test('export: the file opens on the Summary view offline and its numbers equal t
   fs.rmSync(dir, { recursive: true, force: true });
   expect(requests).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+// The Summary view has its own Export HTML button, wired like Compare's: the file carries the same sides and
+// opens on the Summary with the profile (and custom weights) of the page; a link to a view the export does not
+// carry (here Runs) opens the Summary too.
+test('export: the Summary view exports the same sides and the file opens on it with the same profile', async ({ page, request, browser }) => {
+  const [cmp] = await pickComparisons(request);
+  const board = (p) => p.evaluate(() => [...document.querySelectorAll('#sum-board .sum-board-row')].map((r) => [
+    r.querySelector('.sum-board-name').textContent, r.querySelector('.sum-board-value').textContent]));
+  const w = 'cpu:3,disk:1,mem:2,net:0,pg:1,web:1';
+  const cases = [['db', ''], ['custom', w]];
+  for (const [profile, weights] of cases) {
+    const query = `?view=summary&${sidesQuery(cmp)}&profile=${profile}` + (weights ? `&w=${encodeURIComponent(weights)}` : '');
+    await openView(page, query);
+    await expect(page.locator('#sum-board .sum-board-row').first()).toBeVisible();
+    const live = await board(page);
+    const download = page.waitForEvent('download');
+    await page.locator('#sum-export-html').click();
+    const d = await download;
+    expect(d.suggestedFilename()).toMatch(/^benchlens-.+-vs-.+\.html$/);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'benchlens-export-'));
+    const file = path.join(dir, 'report.html');
+    await d.saveAs(file);
+    const html = fs.readFileSync(file, 'utf8');
+    const data = JSON.parse(html.match(/<script type="application\/json" id="benchlens-data">([^<]*)<\/script>/)[1]);
+    expect(data.base).toBe(cmp.base);
+    expect(data.others).toEqual(cmp.others);
+    expect(data.profile).toBe(profile);
+    expect(data.w ?? '').toBe(weights);
+    await expect(page.locator('#sum-export-status')).toHaveText('');
+
+    const ctx = await browser.newContext({ offline: true });
+    const off = await ctx.newPage();
+    const errors = [];
+    off.on('pageerror', (e) => errors.push(e.message));
+    await off.goto('file://' + file);
+    await expect(off.locator('nav a[aria-current="page"]')).toHaveAttribute('data-view', 'summary');
+    await expect(off.locator('#sum-board .sum-board-row').first()).toBeVisible();
+    await expect(off.locator('input[name="sum-profile"]:checked')).toHaveValue(profile);
+    expect(await board(off)).toEqual(live);
+    if (weights) await expect(off.locator('#sum-w-cpu')).toHaveValue('3');
+
+    // a link to a view the export does not carry opens the first view offered, the Summary (not Compare)
+    await off.goto('file://' + file + '?view=runs');
+    await expect(off.locator('#view-summary')).toBeVisible();
+    await expect(off.locator('nav a[aria-current="page"]')).toHaveAttribute('data-view', 'summary');
+    await expect(off.locator('#view-compare')).toBeHidden();
+    expect(errors).toEqual([]);
+    await ctx.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+
+  // the endpoint refuses settings that are not plain words
+  const bad = await request.get('api/export.html?' + sidesQuery(cmp) + '&profile=' + encodeURIComponent('<script>'));
+  expect(bad.status()).toBe(400);
+  const plain = await request.get('api/export.html?' + sidesQuery(cmp));
+  expect(JSON.parse((await plain.text()).match(/id="benchlens-data">([^<]*)</)[1]).profile).toBeUndefined();
 });
 
 test('export: the file carries the stylesheet of the export once', async ({ request }) => {

@@ -52,13 +52,22 @@ test('stability: numbers equal score.js, in the table and in the dots', async ({
     const once = series.filter((s) => !SECTIONS.some((x) => isNum(s.stability[x])));
     await expect(page.locator('#sum-stability .sum-stab-once li')).toHaveCount(once.length);
     for (const s of once) await expect(page.locator('#sum-stability .sum-stab-once')).toContainText(`${s.label}`);
-    // the sentence names the noisiest side and its value
+    // the sentence names the least stable side by its overall median CV, and its noisiest section
     const lead = page.locator('#sum-stability .sum-stab-lead');
-    if (drawnDots) {
-      let top = null;
-      for (const s of series) for (const sec of SECTIONS) if (isNum(s.stability[sec]) && (!top || s.stability[sec] > top.v)) top = { s, v: s.stability[sec] };
-      await expect(lead).toContainText(top.s.label);
-      await expect(lead).toContainText(f1(top.v));
+    const ranked = series.filter((s) => isNum(s.cv));
+    if (drawnDots && ranked.length) {
+      const worst = Math.max(...ranked.map((s) => s.cv));
+      const least = ranked.filter((s) => f1(s.cv) === f1(worst)); // tied as shown, one decimal
+      await expect(lead).toContainText(least.length === 1 ? 'is the least stable overall' : 'tied as the least stable overall');
+      for (const s of least) await expect(lead).toContainText(s.label);
+      await expect(lead).toContainText(`median CV ${f1(worst)}`);
+      if (least.length === 1) {
+        const secs = SECTIONS.filter((x) => isNum(least[0].stability[x]));
+        const own = secs.reduce((a, x) => (least[0].stability[x] > least[0].stability[a] ? x : a));
+        await expect(lead).toContainText(`its noisiest section is ${NAMES[own]} (${f1(least[0].stability[own])})`);
+      }
+    } else if (drawnDots) {
+      await expect(lead).toContainText('Noisiest:');
     } else {
       await expect(lead).toContainText('no stability data');
     }

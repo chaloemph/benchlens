@@ -293,3 +293,66 @@ async fn endpoint_errors() {
     let r = get(&st, &format!("/api/export.html?base=group:x86-high{many}")).await;
     assert_eq!(r.status, StatusCode::BAD_REQUEST);
 }
+
+#[tokio::test]
+async fn endpoint_carries_summary_settings() {
+    let st = state(fixture_store(true));
+    let q = "base=group:x86-high&other=group:arm64-high";
+    let plain = get(&st, &format!("/api/export.html?{q}")).await;
+    assert_eq!(plain.status, StatusCode::OK, "{}", plain.body);
+    let d = data_of(&plain.body);
+    // without the parameters (or with them empty) the data has no such keys: old exports are unchanged
+    assert!(d.get("profile").is_none() && d.get("w").is_none(), "{d}");
+    let empty = get(&st, &format!("/api/export.html?{q}&profile=&w=")).await;
+    assert_eq!(empty.status, StatusCode::OK, "{}", empty.body);
+    let mut e = data_of(&empty.body);
+    e["exported_at"] = d["exported_at"].clone();
+    assert_eq!(e, d);
+
+    let w = "cpu:3,disk:0.25,mem:0,net:1,pg:12.5,web:0";
+    let r = get(&st, &format!("/api/export.html?{q}&profile=custom&w={w}")).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let d = data_of(&r.body);
+    assert_eq!(d["profile"], "custom");
+    assert_eq!(d["w"], w);
+    // the same page apart from the data element
+    let strip = |s: &str| s[..s.find("id=\"benchlens-data\"").unwrap()].to_string();
+    assert_eq!(strip(&r.body), strip(&plain.body));
+}
+
+#[tokio::test]
+async fn endpoint_refuses_unsafe_summary_settings() {
+    let st = state(fixture_store(true));
+    let q = "base=group:x86-high&other=group:arm64-high";
+    let long_w = "cpu:1,".repeat(40); // 240 characters
+    for extra in [
+        "profile=%3C%2Fscript%3E".to_string(),
+        "profile=db%22".to_string(),
+        "profile=a%20b".to_string(),
+        "profile=db&profile=web".to_string(),
+        format!("profile={}", "a".repeat(33)),
+        "w=cpu:1%3Cscript%3E".to_string(),
+        "w=cpu:1%0Adisk:2".to_string(),
+        "w=cpu:1&w=disk:2".to_string(),
+        format!("w={long_w}"),
+    ] {
+        let r = get(&st, &format!("/api/export.html?{q}&{extra}")).await;
+        assert_eq!(r.status, StatusCode::BAD_REQUEST, "{extra}: {}", r.body);
+        let v: Value = serde_json::from_str(&r.body).unwrap();
+        assert!(
+            v["error"].as_str().is_some_and(|e| !e.is_empty()),
+            "{extra}"
+        );
+    }
+    // the longest accepted values
+    let r = get(
+        &st,
+        &format!(
+            "/api/export.html?{q}&profile={}&w={}",
+            "a".repeat(32),
+            "1".repeat(200)
+        ),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+}

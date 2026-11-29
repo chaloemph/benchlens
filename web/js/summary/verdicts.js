@@ -7,7 +7,7 @@
 import { h, clear, showTip, hideTip } from '../ui.js';
 import { sortSections, sectionName } from '../format.js';
 import { tableFallback } from './table.js';
-import { blockTitle, countsText as counts } from './common.js';
+import { blockTitle, watchWidth, countsText as counts } from './common.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const LABEL_W = 92;   // section name column
@@ -104,7 +104,7 @@ export function render(el, ctx) {
   const sides = cmp.others || [];
   const tallies = cmp.tallies || [];
   const per = sides.map((side, i) => ({ side, rows: tallies[i] ? verdictRows(tallies[i]) : [] }));
-  const width = Math.max(MIN_W, Math.min(MAX_W, Math.floor(el.clientWidth || 640)));
+  const widthOf = (box) => Math.max(MIN_W, Math.min(MAX_W, Math.floor(box.clientWidth || 640)));
 
   // one scale for every side and section: half-width = the largest (bigger of worse / better + half the noise)
   let half = 1;
@@ -121,9 +121,13 @@ export function render(el, ctx) {
       + (cmp.base ? cmp.base.label : '') + ', as vmbench judges them. Bars share one scale.' }),
     legend,
   ];
+  const drawers = [];
   for (const p of per) {
     const box = h('div', { class: 'chart sum-verdicts-side' });
-    if (p.rows.length) box.append(sideChart(p.side, tallies[per.indexOf(p)], p.rows, half, width));
+    if (p.rows.length) {
+      const draw = () => box.replaceChildren(sideChart(p.side, tallies[per.indexOf(p)], p.rows, half, widthOf(box)));
+      drawers.push({ box, draw });
+    }
     parts.push(h('section', { class: 'sum-verdicts-block' },
       h('h3', { text: p.side.label }),
       p.rows.length ? h('p', { class: 'muted', text: countsText(p.rows[p.rows.length - 1]) }) : null,
@@ -138,4 +142,5 @@ export function render(el, ctx) {
   for (const p of per) for (const r of p.rows) rows.push([p.side.label, r.label, r.better, r.worse, r.notClear, r.total]);
   parts.push(tableFallback({ label: 'Verdicts by section', columns: ['Side', 'Section', 'Better', 'Worse', 'Within noise', 'Results'], rows }));
   clear(el, ...parts);
+  for (const { box, draw } of drawers) { draw(); watchWidth(box, draw); }
 }

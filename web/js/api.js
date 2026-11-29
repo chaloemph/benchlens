@@ -96,11 +96,13 @@ export const api = {
     for (const o of others) q.append('other', o);
     return request('GET', 'api/compare?' + q);
   },
-  /** The static HTML report of a comparison (GET /api/export.html), as text; null where there is no server. */
-  exportHtml: (base, others) => {
+  /** The static HTML report of a comparison (GET /api/export.html), as text; null where there is no server. `profile` / `w`: Summary view settings the file opens with. */
+  exportHtml: (base, others, { profile = '', w = '' } = {}) => {
     const q = new URLSearchParams();
     q.append('base', base);
     for (const o of others) q.append('other', o);
+    if (profile) q.append('profile', profile); // the Summary view settings the file opens with
+    if (w) q.append('w', w);
     return request('GET', 'api/export.html?' + q);
   },
   values: (ref, id) => request('GET', 'api/values?' + new URLSearchParams({ ref, id })),

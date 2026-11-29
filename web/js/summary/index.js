@@ -14,10 +14,11 @@
 // A block that throws gets an error box in its slot; the other blocks still render.
 
 import { store, sideInfo } from '../data.js';
-import { getComparison } from '../compare.js';
+import { getComparison, syncExport } from '../compare.js';
 import { hrefFor, setState } from '../state.js';
 import { h, clear, stateBlock, errorBlock } from '../ui.js';
 import { weightsFor, scoresFor } from '../score.js';
+import { stopWatching } from './common.js';
 import { render as renderBoard } from './board.js';
 import { render as renderRadar } from './radar.js';
 import { render as renderPrice } from './price.js';
@@ -37,6 +38,41 @@ const BLOCKS = [
 
 let renderSeq = 0;
 
+// Focus across re-renders. A re-render replaces the content of every slot, so the control the user was on (a
+// profile radio, a weight input, a "Show as table" summary, a chart point) would lose the keyboard focus. Before
+// a render the element that has the focus is noted by id, else by `data-focus-key`, else by its place among the
+// focusable elements of its slot; when the render is done the focus goes back there, unless the user has moved
+// elsewhere meanwhile.
+const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [tabindex]';
+let pendingFocus = null;
+
+function rememberFocus() {
+  const a = document.activeElement;
+  if (!a || a === document.body) return; // nothing focused (or already lost in a render that was superseded): keep what we have
+  const slot = BLOCKS.map(([id]) => document.getElementById(id)).find((el) => el.contains(a));
+  if (!slot) { pendingFocus = null; return; }
+  pendingFocus = { id: a.id || '', key: a.dataset.focusKey || '', slot: slot.id, index: [...slot.querySelectorAll(FOCUSABLE)].indexOf(a) };
+}
+
+function restoreFocus() {
+  const want = pendingFocus;
+  pendingFocus = null;
+  const a = document.activeElement;
+  if (!want || (a && a !== document.body)) return;
+  const slot = document.getElementById(want.slot);
+  let target = null;
+  if (want.id) target = document.getElementById(want.id);
+  if (!target && want.key) target = slot.querySelector(`[data-focus-key="${CSS.escape(want.key)}"]`);
+  if (!target && !want.id && !want.key && want.index >= 0) target = slot.querySelectorAll(FOCUSABLE)[want.index];
+  if (target && slot.contains(target)) target.focus({ preventScroll: true });
+}
+
+/** The view was left: drop the chart observers and any focus waiting to be restored. */
+export function leaveSummary() {
+  stopWatching();
+  pendingFocus = null;
+}
+
 /** The sides line: names the sides and links to Compare (same state) where they are changed. */
 function sidesLine(s) {
   const el = document.getElementById('sum-sides');
@@ -53,7 +89,10 @@ function sidesLine(s) {
 
 export function renderSummary(s) {
   const seq = ++renderSeq;
+  rememberFocus();
+  stopWatching();
   sidesLine(s);
+  syncExport(s, 'sum-export-html', 'sum-export-status');
   const status = document.getElementById('sum-status');
   const body = document.getElementById('sum-body');
   if (!s.base || !s.other.length) {
@@ -64,6 +103,7 @@ export function renderSummary(s) {
   clear(status, stateBlock('loading', 'Comparing…'));
   getComparison(s.base, s.other).then(async (comparison) => {
     if (seq !== renderSeq) return;
+    rememberFocus(); // again: the user may have moved within the blocks while the comparison loaded
     clear(status);
     body.hidden = false;
     const notes = clear(document.getElementById('sum-hidden-notes'));
@@ -87,6 +127,7 @@ export function renderSummary(s) {
       }
       if (seq !== renderSeq) return;
     }
+    restoreFocus();
   }).catch((err) => {
     if (seq !== renderSeq) return;
     body.hidden = true;

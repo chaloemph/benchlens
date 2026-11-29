@@ -4,7 +4,7 @@
 //   profile=balanced|web|db|compute|custom  w=cpu:1,disk:3,... (custom section weights; summary view)
 
 const LISTS = ['other', 'run'];
-const DEFAULTS = { view: 'summary', base: '', section: 'key', metric: '', q: '', arch: '', group: '', tag: '', profile: 'balanced', w: '' };
+export const DEFAULTS = { view: 'summary', base: '', section: 'key', metric: '', q: '', arch: '', group: '', tag: '', profile: 'balanced', w: '' };
 
 export function readState() {
   const p = new URLSearchParams(location.search);

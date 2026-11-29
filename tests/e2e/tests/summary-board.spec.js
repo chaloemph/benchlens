@@ -120,6 +120,32 @@ test('summary board: custom weights are validated, written to the URL and restor
   expect(formatWeights(weightsFor('custom', w).weights)).toBe(w);
 });
 
+test('summary board: weights above 5 and decimals are accepted, a link value is shown as it is', async ({ page, request }) => {
+  const cmp = comparisons[0];
+  const c = await api(request, 'api/compare?' + sidesQuery(cmp));
+  const w = 'cpu:7,disk:0.25,mem:12.5,net:0,pg:1,web:2';
+  await openBoard(page, cmp, `&profile=custom&w=${encodeURIComponent(w)}`);
+  const field = (sec) => page.locator(`#sum-w-${sec}`);
+  await expect(field('cpu')).toHaveValue('7');
+  await expect(field('disk')).toHaveValue('0.25');
+  await expect(field('mem')).toHaveValue('12.5');
+  await expect(field('cpu')).not.toHaveAttribute('max', /.*/);
+  await expect(field('cpu')).toHaveAttribute('min', '0');
+  await expect(field('cpu')).toHaveAttribute('step', '0.5');
+  const want = expectedBoard(c, 'custom', w);
+  const got = await shown(page);
+  expect(got.map((g) => g.name)).toEqual(want.map((e) => e.name));
+  got.forEach((g, k) => { if (want[k].score != null) expect(Math.abs(Number(g.value) - want[k].score)).toBeLessThanOrEqual(0.051 + (Math.abs(want[k].score - 100) < 10 ? 0 : 0.5)); });
+
+  // typing a large and a fine weight is valid and goes to the URL as typed
+  await field('web').fill('9');
+  await field('pg').fill('0.75');
+  await field('pg').blur();
+  await expect.poll(() => params(page).get('w')).toBe('cpu:7,disk:0.25,mem:12.5,net:0,pg:0.75,web:9');
+  await expect(page.locator('.sum-board-custom .sum-board-error')).toBeHidden();
+  await expect(field('pg')).toHaveValue('0.75');
+});
+
 test('summary board: the keyboard focus stays on the control used, across the re-render it causes', async ({ page }) => {
   await openBoard(page, comparisons[0]);
   const focusedId = () => page.evaluate(() => document.activeElement && document.activeElement.id);
