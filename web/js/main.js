@@ -6,7 +6,7 @@ import { store, loadAll, defaultComparison } from './data.js';
 import { readState, setState, hrefFor } from './state.js';
 import { clear, stateBlock, errorBlock, emptyRunsBlock, hideTip } from './ui.js';
 import { renderCompare, dropComparisonCache } from './compare.js';
-import { renderSummary } from './summary/index.js';
+import { renderSummary, leaveSummary } from './summary/index.js';
 import { renderMetric, dropValueCache } from './detail.js';
 import { initRuns, renderRuns } from './runs.js';
 import { initHardware, renderHardware, dropDetailCache } from './hardware.js';
@@ -16,7 +16,7 @@ const TITLES = { summary: 'Summary', compare: 'Compare', metric: 'Metric', runs:
 
 /**
  * Start the UI.
- * - `views`: the views offered (default all); a link to another view shows the comparison.
+ * - `views`: the views offered (default all); a link to another view opens the first one (Summary).
  * - `firstComparison`: `() => ({ base, others })` used when the URL names no sides (default: first quick pick).
  * - `title`: start of the document title (default "benchlens").
  * - `setup`: called once with `reload` (reloads runs and groups and renders again), e.g. for the upload
@@ -28,8 +28,9 @@ export function start({ views = ALL_VIEWS, firstComparison = defaultComparison, 
   function render() {
     hideTip();
     const s = readState();
-    if (!views.includes(s.view)) { setState({ view: 'compare' }, { replace: true }); return; }
+    if (!views.includes(s.view)) { setState({ view: views[0] }, { replace: true }); return; }
     const status = document.getElementById('status');
+    if (s.view !== 'summary') leaveSummary();
     if (s.view !== lastView) { clear(status); if (lastView) window.scrollTo(0, 0); lastView = s.view; }
     for (const a of document.querySelectorAll('nav a[data-view]')) {
       a.href = hrefFor({ view: a.dataset.view });
