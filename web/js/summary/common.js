@@ -23,3 +23,35 @@ export function incompleteText(incomplete) {
 
 /** Name of a profile of weightsFor: "Balanced", "Database", ..., "Custom". */
 export const profileName = (profile) => (Object.hasOwn(PROFILES, profile) ? PROFILES[profile].label : 'Custom');
+
+// Redraw on width change. Charts are sized from the width of their box when drawn, so every chart block hands
+// its box and a draw function to `watchWidth`; one ResizeObserver per box, debounced. `stopWatching` (called
+// by index.js before each render, and by main.js when the view is left) disconnects all of them.
+const watchers = new Set();
+const RESIZE_DELAY = 120; // ms of quiet before a redraw
+const RESIZE_STEP = 8;    // px: smaller changes are not worth a redraw
+
+/** Call `draw()` again, debounced, whenever the width of `box` changes by 8 px or more. */
+export function watchWidth(box, draw) {
+  if (typeof ResizeObserver !== 'function') return;
+  let width = box.clientWidth;
+  let timer = null;
+  const stop = () => { clearTimeout(timer); ro.disconnect(); watchers.delete(stop); };
+  const ro = new ResizeObserver(() => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (!box.isConnected) { stop(); return; }
+      const w = box.clientWidth;
+      if (w === 0 || Math.abs(w - width) < RESIZE_STEP) return; // hidden, or hardly changed
+      width = w;
+      draw();
+    }, RESIZE_DELAY);
+  });
+  ro.observe(box);
+  watchers.add(stop);
+}
+
+/** Disconnect every observer of `watchWidth` (a new render replaces the charts; the view was left). */
+export function stopWatching() {
+  for (const stop of [...watchers]) stop();
+}

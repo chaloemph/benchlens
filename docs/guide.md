@@ -471,7 +471,10 @@ link with `base=` / `other=` in the URL.
 
 `/?view=summary` (the view a link without `view` opens) turns one comparison into six blocks, top to bottom.
 Its sides are those of Compare (`base`, `other`); the "Sides: ... · change" line under the title leads there
-with the same selection. Pick a baseline and at least one other side first.
+with the same selection. Pick a baseline and at least one other side first. The **Export HTML** button under
+the line downloads the [static report](#exporting) of these sides; it opens on the Summary with the workload
+profile (and custom weights) you have chosen. Charts redraw when the window changes width, and the keyboard
+focus stays on the control you used when the page redraws.
 
 ![Summary view of the POC data: leaderboard and radar of x86-high, arm64-high and x86-std](img/summary.png)
 
@@ -628,8 +631,10 @@ offline (`?profile=db` after the file name). In the page the reader can:
 - trust that the numbers equal `benchlens compare`: they come from the same rule, compiled to WebAssembly.
 
 It cannot import, tag or reach other data. A Content-Security-Policy in the file allows no network access.
-The Export HTML button of the Compare view (and `GET /api/export.html`) produces the same file for the
-shown sides.
+The Export HTML button of the Compare and Summary views (and `GET /api/export.html`) produces the same file for
+the shown sides; from the Summary it also carries the chosen profile and custom weights (`profile`, `w`), so the
+file opens on the same scores. A link to a view the file does not carry (for example `?view=runs`) opens the
+Summary.
 
 Values for a spreadsheet or a script, one row per raw value:
 

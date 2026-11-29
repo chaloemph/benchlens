@@ -65,6 +65,12 @@ pub struct ExportData {
     pub runs: Vec<RunDetail>,
     /// Summaries of the groups among the sides (`group:NAME`).
     pub groups: Vec<GroupSummary>,
+    /// Summary view settings the page opens with (`profile`, `w` of the URL state); only when the Export
+    /// button of the UI passed them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub profile: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub w: Option<String>,
 }
 
 /// Load the sides of a comparison and everything the export page shows about them.
@@ -137,6 +143,8 @@ pub fn collect(
         sides,
         runs,
         groups,
+        profile: None,
+        w: None,
     })
 }
 
@@ -619,13 +627,13 @@ pub fn file_name(base: &str, others: &[String]) -> String {
     format!("benchlens-{}.html", names.join("-vs-"))
 }
 
-/// `GET /api/export.html?base=REF&other=REF[&other=REF...][&title=T]`: the static HTML report, as a download.
+/// `GET /api/export.html?base=REF&other=REF[&other=REF...][&title=T][&profile=P][&w=W]`: the static HTML report, as a download.
 pub async fn export_html(
     State(st): State<AppState>,
     q: Result<Query<Vec<(String, String)>>, QueryRejection>,
 ) -> Result<Response, ApiError> {
     let Query(p) = q.map_err(from_query_rejection)?;
-    check_query(&p, &["base", "other", "title"])?;
+    check_query(&p, &["base", "other", "title", "profile", "w"])?;
     let base = required(&p, "base")?.to_string();
     check_ref("base", &base)?;
     let others: Vec<String> = all(&p, "other").into_iter().map(str::to_string).collect();
@@ -638,8 +646,26 @@ pub async fn export_html(
         check_ref("other", o)?;
     }
     let title = crate::params::single(&p, "title")?.map(str::to_string);
+    let profile = crate::params::single(&p, "profile")?.map(str::to_string);
+    let weights = crate::params::single(&p, "w")?.map(str::to_string);
+    // opening settings of the Summary view: plain words only (the page validates them like a URL's)
+    let plain = |what: &str, v: &Option<String>, max: usize| match v {
+        Some(v)
+            if v.len() > max
+                || !v.chars().all(|c| {
+                    c.is_ascii_alphanumeric() || matches!(c, ':' | ',' | '.' | '_' | '-')
+                }) =>
+        {
+            Err(bad_request(format!(
+                "{what}: letters, digits and : , . _ - only, at most {max} characters"
+            )))
+        }
+        _ => Ok(()),
+    };
+    plain("profile", &profile, 32)?;
+    plain("w", &weights, 200)?;
     let name = file_name(&base, &others);
-    let data = db(&st, move |s| {
+    let mut data = db(&st, move |s| {
         Ok(collect(
             s,
             &base,
@@ -649,6 +675,8 @@ pub async fn export_html(
         )?)
     })
     .await?;
+    data.profile = profile.filter(|v| !v.is_empty());
+    data.w = weights.filter(|v| !v.is_empty());
     let html = render_html(&data).map_err(|e| ApiError::internal(format!("{e:#}")))?;
     Ok((
         [

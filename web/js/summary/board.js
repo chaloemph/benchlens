@@ -42,37 +42,15 @@ export function takeaway(entries, profileName) {
   return `For ${profileName}, ${base.name} (100) leads; the best of the others, ${others[0].name}, scores ${fmtScore(others[0].score)}.`;
 }
 
-// Focus across re-renders. Changing the profile or a weight calls setState, which re-renders every block and
-// replaces the content of this slot, so the control the user was on would lose the keyboard focus. The board
-// remembers the last control focused inside it and, after a re-render it caused itself, gives the focus back to
-// that control (the new element with the same id). The custom weight inputs are kept as they are while the URL
+// Changing the profile or a weight calls setState, which re-renders every block (summary/index.js gives the
+// keyboard focus back to the control that had it). The custom weight inputs are kept as they are while the URL
 // holds the weights they produced, so a value being typed in another input survives the re-render too.
-const tracked = new WeakSet();
-let lastFocus = null;   // last element focused inside the slot
-let refocus = false;    // the next render follows a change made with the board's own controls
 let kept = null;        // { w, node }: the custom inputs and the `w` they stand for
-
-function trackFocus(el) {
-  if (tracked.has(el)) return;
-  tracked.add(el);
-  el.addEventListener('focusin', (e) => { lastFocus = e.target; });
-  el.addEventListener('focusout', (e) => { if (e.relatedTarget && !el.contains(e.relatedTarget)) lastFocus = null; });
-}
 
 // A change event can fire in the middle of a focus move (Tab out of a weight input): the state is set one task
 // later, once the focus has landed, so the re-render gives it back to where it went, not where it was.
 function change(patch) {
-  refocus = true;
   setTimeout(() => setState(patch), 0);
-}
-
-function restoreFocus(el) {
-  if (!refocus) return;
-  refocus = false;
-  const active = document.activeElement;
-  if (!lastFocus || (active && active !== document.body)) return; // the user is elsewhere already
-  const target = lastFocus.isConnected ? lastFocus : (lastFocus.id ? el.querySelector('#' + CSS.escape(lastFocus.id)) : null);
-  if (target && el.contains(target)) target.focus({ preventScroll: true });
 }
 
 function profileControl(ctx) {
@@ -160,7 +138,6 @@ function bars(entries, profileName) {
 
 /** Fill `el` (the block's slot) from `ctx` = { comparison, runs, groups, state, profile, scores, hide } (see index.js). */
 export function render(el, ctx) {
-  trackFocus(el);
   const name = profileLabel(ctx.profile.profile);
   const entries = boardEntries(ctx);
   clear(el,
@@ -178,5 +155,4 @@ export function render(el, ctx) {
         e.baseline ? 'baseline' : incompleteText(e.overall.incomplete),
       ]),
     }));
-  restoreFocus(el);
 }

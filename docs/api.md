@@ -213,13 +213,15 @@ The metric table of a vmbench version: `Metric[]` (`id`, `unit`, `direction`, `t
 `lower` (lower is better) or `none` (a context value such as CPU steal: shown, never judged). `version` is
 required (400 without it); a leading `v` is accepted. 404 when there is no table for that version.
 
-### `GET /api/export.html?base=REF&other=REF[&other=REF...][&title=T]`
+### `GET /api/export.html?base=REF&other=REF[&other=REF...][&title=T][&profile=P][&w=W]`
 The static HTML report of a comparison, the same file as `benchlens export html`: `text/html` with
 `Content-Disposition: attachment; filename="benchlens-<base>-vs-<other>.html"` and a
 `Content-Security-Policy` that allows no network access. A read: with `read_public = false` it needs the token
 (401). Same parameter checks as `/api/compare` (400 without
 `base` or `other`, 404 for an unknown side); `title` (one line, at most 1024 bytes) defaults to
-`"BASE vs OTHER, ..."`. The file opens from disk with no server: it inlines `web/index.html`, the CSS, d3,
+`"BASE vs OTHER, ..."`. `profile` and `w` (the Summary view's workload profile and custom weights, plain
+words: letters, digits and `: , . _ -`, at most 32 and 200 characters, else 400) are what the UI's Export button
+passes so that the file opens on the same scores. The file opens from disk with no server: it inlines `web/index.html`, the CSS, d3,
 the modules of `web/js/` bundled with `web/export/offline.js`, the WASM verdict rule (base64, in
 `<script type="application/octet-stream" id="benchlens-wasm">`) and this JSON in
 `<script type="application/json" id="benchlens-data">` (`<`, `>`, `&`, U+2028, U+2029 written as `\uXXXX`):
@@ -232,6 +234,7 @@ the modules of `web/js/` bundled with `web/export/offline.js`, the WASM verdict 
 | `sides[]` | baseline first: `{side: Side, values: ValueRow[]}`, what `/api/compare` judges for that reference |
 | `runs[]` | `RunDetail` of every run of those sides, `files` empty |
 | `groups[]` | `GroupSummary` of the groups named by `group:NAME` and `group:NAME@KEY=VALUE` sides |
+| `profile`, `w` | only when given: the Summary view settings the page opens with (a `profile` / `w` in the file's own URL wins) |
 
 In the page the reader can pick any exported side, or any single run of one, as baseline or compared side;
 comparisons are computed by the WASM `compare` and equal `/api/compare` for the same sides.

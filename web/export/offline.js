@@ -10,6 +10,7 @@ import init, { compare as wasmCompare } from '../wasm/benchlens_wasm.js';
 import { api, ApiError } from '../js/api.js';
 import { start } from '../js/main.js';
 import { h, clear, stateBlock } from '../js/ui.js';
+import { setState } from '../js/state.js';
 import { shortDate } from '../js/format.js';
 
 const readOnly = () => Promise.reject(new ApiError(400, 'This is a static export: nothing can be changed here.'));
@@ -105,6 +106,8 @@ async function boot() {
   }
   installApi(data);
   banner(data);
+  // the Summary settings the Export button carried; a profile / w in the file's own URL wins
+  if (data.profile && !new URLSearchParams(location.search).has('profile')) setState({ profile: data.profile, w: data.w || '' }, { replace: true });
   await start({
     views: ['summary', 'compare', 'metric', 'hardware'],
     firstComparison: () => ({ base: data.base, others: data.others }),

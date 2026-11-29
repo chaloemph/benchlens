@@ -36,6 +36,10 @@
   <section id="view-summary" class="view" hidden aria-labelledby="h-summary">
     <h1 id="h-summary">Summary</h1>
     <p class="muted" id="sum-sides"></p>
+    <div class="toolbar export-bar">
+      <button type="button" id="sum-export-html" hidden title="One HTML file with these sides, their values and the verdict rule; it opens on this Summary, from disk with no server">Export HTML</button>
+      <span class="muted" id="sum-export-status" role="status"></span>
+    </div>
     <div id="sum-status" aria-live="polite"></div>
     <div id="sum-body">
       <div id="sum-board"></div>
