@@ -212,8 +212,15 @@ if (opensArg) {
   await page.goto(openUrl);
   await settle();
   await checkSummary(`summary, exported with --profile ${profile}`, exportedJson, { profile, w });
-  const checked = await page.$eval(`input[name="sum-profile"]:checked`, (e) => e.value).catch(() => null);
-  if (checked !== null && checked !== profile) problems.push(`exported with --profile ${profile}: the profile control shows ${checked}`);
+  // the controls show it too: the profile radio, and with --w each weight input
+  const checked = await page.$eval('input[name="sum-profile"]:checked', (e) => e.value).catch(() => null);
+  if (checked !== profile) problems.push(`exported with --profile ${profile}: the profile control shows ${checked ?? 'no choice'}`);
+  for (const pair of w ? w.split(',') : []) {
+    const [sec, value] = pair.split(':');
+    const shown = await page.$eval(`#sum-w-${sec}`, (e) => e.value).catch(() => null);
+    if (shown === null || Number(shown) !== Number(value)) problems.push(`exported with --w ${w}: the ${sec} weight shows ${shown}`);
+  }
+  console.log(`exported with --profile ${profile}${w ? ` --w ${w}` : ''}: the profile control${w ? ' and weight inputs' : ''} checked`);
   await page.goto(fileUrl);
   await settle();
 }
