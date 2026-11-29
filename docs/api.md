@@ -219,9 +219,11 @@ The static HTML report of a comparison, the same file as `benchlens export html`
 `Content-Security-Policy` that allows no network access. A read: with `read_public = false` it needs the token
 (401). Same parameter checks as `/api/compare` (400 without
 `base` or `other`, 404 for an unknown side); `title` (one line, at most 1024 bytes) defaults to
-`"BASE vs OTHER, ..."`. `profile` and `w` (the Summary view's workload profile and custom weights, plain
-words: letters, digits and `: , . _ -`, at most 32 and 200 characters, else 400) are what the UI's Export button
-passes so that the file opens on the same scores. The file opens from disk with no server: it inlines `web/index.html`, the CSS, d3,
+`"BASE vs OTHER, ..."`. `profile` and `w` (the Summary view's workload profile and custom weights, each at most
+once, plain words: letters, digits and `: , . _ -`, at most 32 and 200 characters, else 400; empty is the same
+as absent) are what the UI's Export button passes so that the file opens on the same scores. The server checks
+only these characters; the page reads them like the same parameters of a URL (an unknown profile or weights that
+cannot be read show Balanced with a note). Without them the file is the same as before they existed. The file opens from disk with no server: it inlines `web/index.html`, the CSS, d3,
 the modules of `web/js/` bundled with `web/export/offline.js`, the WASM verdict rule (base64, in
 `<script type="application/octet-stream" id="benchlens-wasm">`) and this JSON in
 `<script type="application/json" id="benchlens-data">` (`<`, `>`, `&`, U+2028, U+2029 written as `\uXXXX`):
@@ -234,7 +236,7 @@ the modules of `web/js/` bundled with `web/export/offline.js`, the WASM verdict 
 | `sides[]` | baseline first: `{side: Side, values: ValueRow[]}`, what `/api/compare` judges for that reference |
 | `runs[]` | `RunDetail` of every run of those sides, `files` empty |
 | `groups[]` | `GroupSummary` of the groups named by `group:NAME` and `group:NAME@KEY=VALUE` sides |
-| `profile`, `w` | only when given: the Summary view settings the page opens with (a `profile` / `w` in the file's own URL wins) |
+| `profile`, `w` | only when given: the Summary view settings the page opens with (a `profile` in the file's own URL wins, with that URL's `w`) |
 
 In the page the reader can pick any exported side, or any single run of one, as baseline or compared side;
 comparisons are computed by the WASM `compare` and equal `/api/compare` for the same sides.
