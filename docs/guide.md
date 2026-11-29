@@ -616,10 +616,10 @@ To share a comparison with someone who has no benchlens:
 
 ```text
 $ benchlens export html --base group:x86-high --other group:arm64-high -o report.html --title "POC high: x86 vs ARM64"
-wrote report.html (849 KB): 2 sides, 6 runs, 568 values
+wrote report.html (856 KB): 2 sides, 6 runs, 568 values
 ```
 
-The file opens from disk with no server and no network (about 255 KB gzipped for these two groups). It
+The file opens from disk with no server and no network (about 258 KB gzipped for these two groups). It
 inlines the web UI's summary, compare, metric and hardware views, d3, the WebAssembly build of the verdict rule and the
 values of the exported sides. It opens on the Summary view: the six blocks (or the notes saying why a block
 is hidden), computed in the page from the same comparison, with profiles and custom weights also working
