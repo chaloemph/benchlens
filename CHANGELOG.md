@@ -6,6 +6,10 @@ automatically, see [docs/guide.md](docs/guide.md#upgrading)).
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [0.2.2] - 2026-11-30
+
 ### Added
 
 - `benchlens export html --profile NAME --w WEIGHTS`: the file opens on the Summary with that workload profile
@@ -247,7 +251,8 @@ First public release.
   dashboards (metric over time, group vs group, runs). benchlens keeps the SQLite `-wal` and `-shm` files
   when it closes the database, so a read-only reader keeps working while benchlens is stopped.
 
-[Unreleased]: https://github.com/chaloemph/benchlens/compare/v0.2.1...main
+[Unreleased]: https://github.com/chaloemph/benchlens/compare/v0.2.2...main
+[0.2.2]: https://github.com/chaloemph/benchlens/releases/tag/v0.2.2
 [0.2.1]: https://github.com/chaloemph/benchlens/releases/tag/v0.2.1
 [0.2.0]: https://github.com/chaloemph/benchlens/releases/tag/v0.2.0
 [0.1.4]: https://github.com/chaloemph/benchlens/releases/tag/v0.1.4
