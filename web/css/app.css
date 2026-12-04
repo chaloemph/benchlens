@@ -254,3 +254,7 @@ input[type="file"] { font: inherit; font-size: .9rem; max-width: 100%; }
 .upload-result.imported { border-color: var(--good); }
 .upload-result.failed { border-color: var(--bad); }
 .upload-result .outcome { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; }
+
+/* Runs and Hardware are wide tables: give them the whole window instead of the reading width */
+main:has(> #view-runs:not([hidden])), main:has(> #view-hardware:not([hidden])) { max-width: min(1680px, 100%); }
+table.runs td.tags > .tagbox { width: auto; min-width: 26ch; max-width: 40ch; }

@@ -6,7 +6,30 @@ automatically, see [docs/guide.md](docs/guide.md#upgrading)).
 
 ## [Unreleased]
 
-_Nothing yet._
+### Added
+
+- Built-in metric tables for vmbench 0.2.4 and 0.2.5 (the same 98 metrics as 0.2.3), so runs of these
+  versions are judged without `benchlens catalog add`.
+
+### Changed
+
+- Runs and Hardware use the whole window width (up to 1680 px) instead of the reading width, so the Flags, Tags
+  and Actions columns are on screen without scrolling sideways; the run id moved from its own line to the Run
+  cell's tooltip.
+- Hardware opened from a comparison (`base` and `other` in the link, no run picked) shows that comparison's runs
+  right away, once per comparison; unticking every run afterwards leaves the picker empty.
+- Summary, Stability: a line names the sections that are not drawn because no side has repeated measurements
+  there (usually Disk, PostgreSQL and Network, measured once).
+- Summary: the notes about hidden blocks (Price / performance, Scaling) are one sentence per line.
+- Summary, radar: the ring values sit beside the spoke, above the sides, with a halo; the innermost value is
+  left out where it would collide with the centre.
+- Compare: the takeaway names the other compared sides instead of "the table scores the other N sides too".
+
+### Fixed
+
+- A group whose CPU name only gained detail between vmbench versions ("HiSilicon" and "HiSilicon part 0xd03")
+  is no longer flagged "mixes machines", and is offered again in the quick picks.
+- Summary, verdicts by section: the within-noise count is drawn above the centre line instead of under it.
 
 ## [0.2.2] - 2026-11-30
 

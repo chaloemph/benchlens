@@ -12,6 +12,8 @@ const EMBEDDED: &[(&str, &str)] = &[
     ("0.2.1", include_str!("../catalog/vmbench-0.2.1.txt")),
     ("0.2.2", include_str!("../catalog/vmbench-0.2.2.txt")),
     ("0.2.3", include_str!("../catalog/vmbench-0.2.3.txt")),
+    ("0.2.4", include_str!("../catalog/vmbench-0.2.4.txt")),
+    ("0.2.5", include_str!("../catalog/vmbench-0.2.5.txt")),
 ];
 
 /// One metric of the vmbench table.

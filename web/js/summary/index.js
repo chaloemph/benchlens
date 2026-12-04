@@ -117,7 +117,7 @@ export function renderSummary(s) {
         hidden = true;
         clear(el);
         el.hidden = true;
-        notes.append(h('span', { class: 'sum-note', text: reason }), ' ');
+        notes.append(h('span', { class: 'sum-note', text: /[.!?]$/.test(reason) ? reason : reason + '.' }));
       };
       try {
         await render(el, { comparison, runs: store.runs, groups: store.groups, state: s, profile, scores, hide });

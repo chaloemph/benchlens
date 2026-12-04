@@ -49,6 +49,7 @@ function syncPicker(s) {
 }
 
 let currentRuns = () => [];
+let autoFor = null;
 
 /** Flatten nested JSON to dotted paths; arrays of objects use the item's name (or locator) when it has one. */
 function flatten(v, path, out) {
@@ -108,6 +109,19 @@ export function renderHardware(s) {
   };
   const table = document.getElementById('hw-table');
   const msg = (node) => clear(table, h('tbody', {}, h('tr', {}, h('td', { class: 'left' }, node))));
+  if (!s.run.length && s.base && s.other.length && autoFor !== s.base + '|' + s.other.join('|')) {
+    // opened from a comparison with no runs picked: show that comparison's machines right away (once per comparison,
+    // so unticking every run afterwards leaves the picker empty instead of filling it again)
+    autoFor = s.base + '|' + s.other.join('|');
+    msg(stateBlock('loading', 'Loading the runs of the current comparison…'));
+    getComparison(s.base, s.other).then((c) => {
+      if (my !== seq) return;
+      const run = [...new Set([c.base, ...c.others].flatMap((x) => x.run_ids))];
+      if (run.length) setState({ run }, { replace: true });
+      else msg(stateBlock('empty', 'Pick runs above, select them in the Runs view, or take the runs of the current comparison.'));
+    }).catch(() => { if (my === seq) msg(stateBlock('empty', 'Pick runs above, select them in the Runs view, or take the runs of the current comparison.')); });
+    return;
+  }
   if (!s.run.length) { msg(stateBlock('empty', 'Pick runs above, select them in the Runs view, or take the runs of the current comparison.')); return; }
   msg(stateBlock('loading', 'Loading hardware…'));
   Promise.all(s.run.map(getDetail)).then((details) => {

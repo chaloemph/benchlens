@@ -16,7 +16,10 @@ export async function loadAll() {
 const archRank = (a) => (a === 'x86_64' ? 0 : a === 'aarch64' ? 1 : 2);
 const first = (xs) => (xs && xs.length ? xs[0] : '');
 
-export const isMixed = (g) => g.archs.length > 1 || g.nproc.length > 1 || g.cpu_models.length > 1;
+// A CPU name that only extends another one is the same CPU: newer vmbench versions add detail to the name
+// ("HiSilicon" became "HiSilicon part 0xd03"), which must not flag a group of one machine as mixed.
+export const distinctCpus = (models) => models.filter((m) => !models.some((o) => o !== m && o.startsWith(m + ' ')));
+export const isMixed = (g) => g.archs.length > 1 || g.nproc.length > 1 || distinctCpus(g.cpu_models).length > 1;
 
 export function sortedGroups() {
   return [...store.groups].sort((a, b) =>

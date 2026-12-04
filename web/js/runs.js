@@ -166,7 +166,7 @@ function runRow(r) {
     h('button', { type: 'button', class: 'small', text: 'Delete', 'aria-label': 'Delete ' + r.label, onclick: () => deleteRun(r) }));
   return h('tr', { 'data-run': r.run_id },
     h('td', {}, cb),
-    h('td', { class: 'left' }, h('div', { text: r.label }), h('div', { class: 'muted mono', text: r.folder }), h('div', { class: 'muted mono', text: r.run_id })),
+    h('td', { class: 'left', title: 'Run id ' + r.run_id }, h('div', { text: r.label }), h('div', { class: 'muted mono', text: r.folder })),
     h('td', { class: 'left' }, h('a', { href: '?view=compare&base=' + encodeURIComponent('group:' + r.group), text: r.group, title: 'Compare from this group',
       onclick: (e) => { e.preventDefault(); setState({ view: 'compare', base: 'group:' + r.group, other: [] }); } })),
     h('td', { class: 'left', text: archName(r.arch) }),
