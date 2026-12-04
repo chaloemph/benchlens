@@ -95,6 +95,8 @@ function sideChart(side, tally, rows, half, width) {
   });
   // the centre line: the same place for every row
   svgEl(svg, 'line', { x1: mid, x2: mid, y1: 2, y2: height - 2, class: 'sum-verdicts-axis' });
+  // the within-noise counts sit on the centre line: keep them above it
+  for (const t of svg.querySelectorAll('text.sum-verdicts-nlabel')) svg.appendChild(t);
   return svg.parentNode;
 }
 

@@ -85,6 +85,10 @@ export function render(el, ctx) {
   const head = [blockTitle('Stability')];
   head.push(h('p', { class: 'sum-stab-lead', text: leadText(drawn, secs) }));
   head.push(h('p', { class: 'muted', text: 'Median CV (spread between repeated runs) of the results behind each section score; lower is steadier. Shaded band: median noise threshold of the section. Summary only, verdicts are unchanged.' }));
+  const missing = SECTIONS.filter((sec) => !secs.includes(sec));
+  if (secs.length && missing.length) {
+    head.push(h('p', { class: 'muted sum-stab-missing', text: `Not shown: ${missing.map(sectionName).join(', ')}: no side has repeated measurements there (measured once), so there is no spread to show.` }));
+  }
   clear(el, head);
 
   if (secs.length) {

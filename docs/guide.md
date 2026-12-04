@@ -1099,6 +1099,8 @@ $ benchlens catalog list
 0.2.1        98 metrics  built in
 0.2.2        98 metrics  built in
 0.2.3        98 metrics  built in
+0.2.4        98 metrics  built in
+0.2.5        98 metrics  built in
 ```
 
 Runs of a vmbench version without a table are imported, flagged `[no metric table]`, and their values are
@@ -1113,6 +1115,8 @@ $ benchlens catalog list
 0.2.1        98 metrics  built in
 0.2.2        98 metrics  built in
 0.2.3        98 metrics  built in
+0.2.4        98 metrics  built in
+0.2.5        98 metrics  built in
 0.3.0        98 metrics  added
 ```
 

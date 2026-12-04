@@ -77,7 +77,7 @@ function draw(el, ctx, sides) {
   for (let v = step; v <= max; v += step) {
     g.append('polygon').attr('class', 'sum-radar-ring').attr('points', ring(v));
     const [, ty] = axisPoint(0, n, rad(v));
-    g.append('text').attr('class', 'sum-radar-tick').attr('x', 3).attr('y', ty + 11).text(String(v));
+    if (rad(v) >= 24) g.append('text').attr('class', 'sum-radar-tick').attr('x', 3).attr('y', ty + 11).text(String(v));
   }
   d3.range(n).forEach((i) => {
     const [x, y] = axisPoint(i, n, R);
@@ -141,6 +141,8 @@ function draw(el, ctx, sides) {
         .on('focus', (ev) => showTip(ev, lines)).on('blur', hideTip);
     });
   });
+  // ring values stay readable over the sides' outlines and markers: on top, and beside the spoke rather than on it
+  g.selectAll('text.sum-radar-tick').raise().attr('x', 6);
 }
 
 /** Legend: the baseline (dashed ring) and one entry per drawn side with its dash and marker. */

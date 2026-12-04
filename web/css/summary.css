@@ -145,3 +145,9 @@
 .sum-verdicts-axis { stroke: var(--fg); stroke-width: 1; }
 .chart text.sum-verdicts-nlabel { fill: var(--fg); font-size: 11px; }
 .sum-verdicts-note { margin-top: 8px; }
+
+/* readability: values drawn over lines keep a halo of the page colour */
+.chart text.sum-radar-tick { paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
+text.sum-verdicts-nlabel { paint-order: stroke; stroke: var(--neutral); stroke-width: 5px; stroke-linejoin: round; }
+.chart text.sum-radar-tick { fill: var(--muted); }
+#sum-hidden-notes .sum-note { display: block; }

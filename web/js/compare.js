@@ -327,7 +327,7 @@ function renderTakeaway(c) {
     h('span', { class: 'num bad', text: String(t.worse) }), ', and ',
     h('span', { class: 'num', text: String(t.not_clear) }), ' are within noise.',
     cross ? ` ${cross} sysbench result${cross > 1 ? 's are' : ' is'} shown but not counted (different architectures).` : '',
-    c.others.length > 1 ? ` The table scores the other ${c.others.length - 1} side${c.others.length > 2 ? 's' : ''} too.` : '');
+    c.others.length > 1 ? ` The score table below also has ${c.others.slice(1).map((x) => x.label).join(', ')}.` : '');
 }
 
 function renderTally(c) {
